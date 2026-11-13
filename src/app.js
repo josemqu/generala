@@ -1,6 +1,38 @@
+import "@fontsource-variable/fredoka";
 import confetti from "canvas-confetti";
 
 const STORAGE_KEY = "generala.club.v1";
+const THEME_KEY = "generala.theme.v1";
+let theme = loadTheme();
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch { /* The system preference remains available without storage. */ }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#211438" : "#5934a6";
+}
+applyTheme();
+
+function icon(name) {
+  const paths = {
+    die: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="16" cy="16" r="1"/>',
+    history: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>',
+    players: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M19 21v-3a6 6 0 0 0-2-4"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1"/>',
+    moon: '<path d="M20.8 13.2A9 9 0 0 1 10.8 3.2a9 9 0 1 0 10 10Z"/>',
+    reset: '<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
+    close: '<path d="m6 6 12 12M6 18 18 6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
+  };
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.die}</svg>`;
+}
 
 const categories = [
   ...[1, 2, 3, 4, 5, 6].map((number) => ({ id: `n${number}`, label: `${number}`, short: `${number}`, type: "number", number })),
@@ -19,6 +51,7 @@ let dialog = null;
 let toastTimer = null;
 let storageError = false;
 let focusReturn = null;
+let renderedView = null;
 
 function loadState() {
   try {
@@ -62,7 +95,7 @@ function triggerWinConfetti() {
   if (typeof window === "undefined") return;
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const colors = ["#cbea64", "#c73e5a", "#3b2854", "#ffd166", "#06d6a0", "#118ab2", "#ffffff"];
+  const colors = ["#ffcf54", "#b69aff", "#ff8daf", "#fff5df"];
 
   confetti({
     particleCount: 75,
@@ -105,18 +138,19 @@ function triggerWinConfetti() {
 
 function navTemplate() {
   const items = [
-    ["game", "⚄", "Partida"],
-    ["history", "▤", "Historial"],
-    ["players", "★", "Jugadores"]
+    ["game", "die", "Partida"],
+    ["history", "history", "Historial"],
+    ["players", "players", "Jugadores"]
   ];
-  return items.map(([id, icon, label]) => `<button class="nav-item ${view === id ? "active" : ""}" data-nav="${id}" aria-current="${view === id ? "page" : "false"}"><span class="nav-icon" aria-hidden="true">${icon}</span>${label}</button>`).join("");
+  return items.map(([id, symbol, label]) => `<button class="nav-item ${view === id ? "active" : ""}" data-nav="${id}" aria-current="${view === id ? "page" : "false"}"><span class="nav-icon" aria-hidden="true">${icon(symbol)}</span>${label}</button>`).join("");
 }
 
 function shell(content) {
   return `<div class="app-shell ${view === "game" && state.currentGame?.started ? "app-shell--active-game" : ""}">
     <header class="topbar"><div class="topbar-inner">
-      <div class="brand"><div class="brand-mark" aria-hidden="true">⚄</div><div class="brand-copy"><strong>GENERALA</strong><span>La cuenta clara, la mesa contenta.</span></div></div>
-      <nav class="desktop-nav" aria-label="Principal">${navTemplate()}</nav>
+      <div class="brand"><span class="brand-mark">${icon("die")}</span><div><strong>Generala<span class="brand-dot">.</span></strong><span class="brand-caption">EL CLUB DE LA MESA</span></div></div>
+      <div class="topbar-actions"><nav class="desktop-nav" aria-label="Principal">${navTemplate()}</nav>
+      <button class="theme-toggle" data-toggle-theme aria-label="Activar modo ${theme === "light" ? "oscuro" : "claro"}" title="Cambiar apariencia">${icon(theme === "light" ? "moon" : "sun")}<span>${theme === "light" ? "Oscuro" : "Claro"}</span></button></div>
     </div></header>
     ${storageError ? `<p class="storage-warning" role="alert">No pudimos guardar en este dispositivo. La partida seguirá abierta, pero podría perderse al cerrar la app.</p>` : ""}
     <main class="page ${view === "game" && !state.currentGame?.started ? "page--setup" : ""} ${view === "game" && state.currentGame?.started ? "page--game" : ""}">${content}</main>
@@ -128,8 +162,18 @@ function shell(content) {
 
 function render() {
   const app = document.querySelector("#app");
+  const sameView = renderedView === view;
+  const previousPage = document.querySelector(".page");
+  const previousTable = document.querySelector(".score-scroll");
+  const pageTop = sameView ? previousPage?.scrollTop || 0 : 0;
+  const tableTop = sameView ? previousTable?.scrollTop || 0 : 0;
+  const tableLeft = sameView ? previousTable?.scrollLeft || 0 : 0;
   const content = view === "game" ? (state.currentGame?.started ? gameTemplate() : setupTemplate()) : view === "history" ? historyTemplate() : playersTemplate();
   app.innerHTML = shell(content);
+  renderedView = view;
+  document.querySelector(".page").scrollTop = pageTop;
+  const table = document.querySelector(".score-scroll");
+  if (table) { table.scrollTop = tableTop; table.scrollLeft = tableLeft; }
   const overlayOpen = Boolean(selectedCell || dialog);
   document.querySelectorAll(".topbar, .storage-warning, main, .bottom-nav").forEach((element) => { element.inert = overlayOpen; });
 }
@@ -138,40 +182,56 @@ function restoreOverlayFocus() {
   const target = focusReturn;
   focusReturn = null;
   if (!target) return;
-  requestAnimationFrame(() => document.querySelector(`[data-score-player="${target.playerId}"][data-score-category="${target.categoryId}"]`)?.focus());
+  const selector = target.selector || `[data-score-player="${target.playerId}"][data-score-category="${target.categoryId}"]`;
+  requestAnimationFrame(() => document.querySelector(selector)?.focus({ preventScroll: true }));
+}
+
+function diceFace(number, extraClass = "") {
+  return `<span class="dice-face dice-face--${number} ${extraClass}" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="pip pip-${i + 1}"></i>`).join("")}</span>`;
 }
 
 function setupTemplate() {
   const selected = state.currentGame?.playerIds || [];
   const available = state.players.filter((player) => !selected.includes(player.id));
   return `<section class="setup-stage">
-    <div class="setup-heading"><span class="kicker">Nueva partida</span><h1>¿Quién se sienta a la mesa?</h1><p class="lede">Sumá entre 2 y 8 jugadores. Los nombres quedan guardados para la próxima revancha.</p></div>
+    <div class="setup-heading"><span class="club-label">LOS DADOS NOS JUNTAN</span><h1>Una mesa.<br>Mil revanchas<span>.</span></h1><p class="lede">Juntá a tu gente. Prepará los dados.<br>Nosotros llevamos los puntos.</p><div class="dice-scene" aria-hidden="true"><span class="scene-star star-one">✦</span><span class="scene-star star-two">✧</span>${diceFace(5, "hero-die hero-die-one")}${diceFace(3, "hero-die hero-die-two")}${diceFace(6, "hero-die hero-die-three")}<span class="dice-shadow"></span></div><div class="setup-facts"><span>${icon("players")} 2 a 8 jugadores</span><span>${icon("check")} Sin cuentas</span></div></div>
     <form class="player-builder" id="setup-form">
-      <label for="player-name">Nombre del jugador</label>
-      <div class="add-player-row"><input class="text-input" id="player-name" maxlength="24" autocomplete="off" placeholder="Ej. Abu, Sofi, Martín"><button class="button" type="submit" aria-label="Agregar jugador">Agregar</button></div>
-      <div class="player-list" id="selected-players">${selected.length ? selected.map((id, i) => `<div class="player-chip"><span class="number">${i + 1}</span><strong>${escapeHtml(getPlayer(id)?.name || "Jugador")}</strong><button type="button" data-remove-player="${id}" aria-label="Quitar a ${escapeHtml(getPlayer(id)?.name || "jugador")}">×</button></div>`).join("") : `<div class="empty-builder">Todavía no hay jugadores en esta mesa.</div>`}</div>
+      <div class="builder-heading"><div><span class="form-kicker">NUEVA PARTIDA</span><h2>Armá tu equipo</h2></div><span class="player-count">${selected.length}<span> / 8</span></span></div><label for="player-name">Nombre del jugador</label>
+      <div class="add-player-row"><input class="text-input" id="player-name" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Ej. Abu, Sofi, Martín"><button class="button" type="submit" aria-label="Agregar jugador">Agregar</button></div>
+      <div class="player-list" id="selected-players">${selected.length ? selected.map((id, i) => `<div class="player-chip"><span class="number avatar-${i % 4}">${escapeHtml((getPlayer(id)?.name || "J").slice(0, 1).toLocaleUpperCase("es"))}</span><strong>${escapeHtml(getPlayer(id)?.name || "Jugador")}</strong><button type="button" data-remove-player="${id}" aria-label="Quitar a ${escapeHtml(getPlayer(id)?.name || "jugador")}">${icon("close")}</button></div>`).join("") : `<div class="empty-builder"><span class="empty-seats" aria-hidden="true"><i>?</i><i>?</i><i>?</i></span><strong>Hay lugar para tu gente</strong><span>Agregá al menos 2 jugadores para empezar.</span></div>`}</div>
       ${available.length ? `<div class="suggestions"><p>Jugadores habituales</p><div class="suggestion-list">${available.map((player) => `<button class="suggestion" type="button" data-add-existing="${player.id}">+ ${escapeHtml(player.name)}</button>`).join("")}</div></div>` : ""}
-      <button class="button blue" type="button" data-start-game ${selected.length < 2 ? "disabled" : ""} style="width:100%;margin-top:16px">Tirar los dados</button>
-    </form>
+      <button class="button start-game" type="button" data-start-game ${selected.length < 2 ? "disabled" : ""}>${icon("die")} ¡A jugar! <span class="play-arrow" aria-hidden="true">→</span></button>
+    <p class="local-note">${icon("check")} Tu partida queda guardada en este dispositivo.</p></form>
   </section>`;
+}
+
+function scoreTableTemplate(game, interactive = false) {
+  const totals = game.playerIds.map((id) => totalFor(game.scores[id]));
+  const max = Math.max(...totals);
+  const namesHeight = game.playerIds.some((id) => (getPlayer(id)?.name.length || 0) > 9) ? 72 : 48;
+  return `<table style="--names-height: ${namesHeight}px" class="score-table" aria-label="${interactive ? "Tanteador de la partida" : "Planilla de la partida guardada"}"><colgroup><col class="category-col">${game.playerIds.map(() => '<col class="player-col">').join("")}</colgroup><thead>
+    <tr class="names-row"><th scope="col">Jugada</th>${game.playerIds.map((id) => `<th scope="col"><span class="player-name">${escapeHtml(getPlayer(id)?.name || "Jugador")}</span></th>`).join("")}</tr>
+    <tr class="totals-row"><th scope="row">Total</th>${totals.map((total) => `<td><span class="total-value ${max > 0 && total === max ? "is-leader" : ""}" ${max > 0 && total === max ? `aria-label="${total} puntos, puntaje más alto"` : ""}>${total}</span></td>`).join("")}</tr>
+    </thead><tbody>${categories.map((category) => `<tr><th scope="row">${category.type === "number" ? diceFace(category.number, "table-die") + `<span class="sr-only">${category.number}</span>` : `<span class="category-symbol" aria-hidden="true">${({ escalera: "↗", full: "◆", poker: "♣", generala: "★", doble: "✦" })[category.id]}</span>${escapeHtml(category.short)}`}</th>${game.playerIds.map((id) => {
+      const value = game.scores[id]?.[category.id];
+      const empty = value === null || value === undefined;
+      const label = `${category.label} de ${getPlayer(id)?.name || "Jugador"}: ${empty ? "sin cargar" : value === 0 ? "tachado, 0 puntos" : `${value} puntos`}`;
+      const content = empty ? "·" : value === 0 ? "×" : value;
+      return `<td>${interactive ? `<button class="score-cell ${empty ? "empty" : value === 0 ? "crossed" : ""}" data-score-player="${id}" data-score-category="${category.id}" aria-label="${escapeHtml(label)}">${content}</button>` : `<span class="saved-score ${empty ? "empty" : value === 0 ? "crossed" : ""}" aria-label="${escapeHtml(label)}">${content}</span>`}</td>`;
+    }).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 function gameTemplate() {
   const game = state.currentGame;
-  const totals = game.playerIds.map((id) => totalFor(game.scores[id]));
-  const max = Math.max(...totals);
   const done = completeCount(game);
   const target = game.playerIds.length * categories.length;
-  return `<section>
+  return `<section class="game-stage">
     <div class="game-head">
-      <div class="game-hud-copy"><h1 class="sr-only">Partida en curso</h1><span class="kicker game-status">Partida</span><p class="game-meta"><strong>${done}</strong><span>/${target}</span><small>${game.playerIds.length} jugadores</small></p></div>
-      <div class="game-head-actions"><button class="icon-button" data-new-game aria-label="Abandonar y comenzar otra partida">↻</button><button class="button game-finish" data-finish-game ${done < target ? "disabled" : ""}><span aria-hidden="true">✓</span> Finalizar</button></div>
+      <div><h1>La mesa está jugando</h1><p class="game-meta">${game.playerIds.length} jugadores · ${done} de ${target} casilleros</p></div>
+      <div class="game-head-actions"><button class="icon-button" data-new-game aria-label="Abandonar y comenzar otra partida">${icon("reset")}</button><button class="button game-finish" data-finish-game ${done < target ? "disabled" : ""}>${icon("check")} Finalizar</button></div>
     </div>
-    <div class="score-wrap"><div class="score-scroll" tabindex="0" aria-label="Tanteador desplazable">
-      <table class="score-table"><thead><tr><th scope="col">Jugada</th>${game.playerIds.map((id, index) => { const player = getPlayer(id); return `<th scope="col">${escapeHtml(player?.name || `Jugador ${index + 1}`)}${totals[index] === max && max > 0 ? `<span class="leader-crown">★ lidera</span>` : ""}</th>`; }).join("")}</tr></thead>
-      <tbody>${categories.map((category) => `<tr><th scope="row">${escapeHtml(category.label)}</th>${game.playerIds.map((id) => { const value = game.scores[id]?.[category.id]; const isActive = selectedCell?.playerId === id && selectedCell?.categoryId === category.id; return `<td><button class="score-cell ${value === null || value === undefined ? "empty" : ""} ${isActive ? "active" : ""}" data-score-player="${id}" data-score-category="${category.id}" aria-label="${escapeHtml(category.label)} de ${escapeHtml(getPlayer(id)?.name || "jugador")}: ${value ?? "sin cargar"}">${value ?? "·"}</button></td>`; }).join("")}</tr>`).join("")}</tbody>
-      <tfoot><tr><th scope="row">TOTAL</th>${game.playerIds.map((id) => `<td><span class="total-value">${totalFor(game.scores[id])}</span></td>`).join("")}</tr></tfoot></table>
-    </div><p class="table-hint">Tocá un casillero para cargar o corregir el puntaje.</p></div>
+    <div class="game-progress" role="progressbar" aria-label="Casilleros completados" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${target}"><span style="width:${done / target * 100}%"></span></div><div class="score-wrap"><div class="score-scroll" tabindex="0" aria-label="Tanteador desplazable, nombres y totales fijos">${scoreTableTemplate(game, true)}</div></div>
+    <p class="table-hint">Tocá para anotar. Deslizá para ver ${game.playerIds.length > 3 ? "más jugadas y jugadores" : "todas las jugadas"}.</p>
   </section>`;
 }
 
@@ -186,16 +246,16 @@ function scoreSheetTemplate() {
   const player = getPlayer(selectedCell.playerId);
   const current = state.currentGame.scores[selectedCell.playerId]?.[selectedCell.categoryId];
   return `<div class="sheet-backdrop" data-close-sheet></div><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-heading"><div class="sheet-grab"></div>
-    <div class="sheet-title"><div><h2 id="sheet-heading">${escapeHtml(category.label)} · ${escapeHtml(player?.name || "Jugador")}</h2><p>${current === null || current === undefined ? "Elegí el resultado de la tirada" : `Puntaje actual: ${current}`}</p></div><button class="icon-button" data-close-sheet aria-label="Cerrar">×</button></div>
-    <div class="score-options">${scoreOptions(category, selectedCell.playerId).map((option) => `<button class="score-option ${option.value === 0 ? "foul" : ""}" data-set-score="${option.value}"><strong>${option.value}</strong><span>${escapeHtml(option.label)}</span></button>`).join("")}</div>
+    <div class="sheet-title"><div><h2 id="sheet-heading">${escapeHtml(category.label)} · ${escapeHtml(player?.name || "Jugador")}</h2><p>${current === null || current === undefined ? "Elegí el resultado de la tirada" : `Puntaje actual: ${current}`}</p></div><button class="icon-button" data-close-sheet aria-label="Cerrar">${icon("close")}</button></div>
+    <div class="score-options">${scoreOptions(category, selectedCell.playerId).map((option) => `<button class="score-option ${option.value === 0 ? "foul" : ""} ${current === option.value ? "selected" : ""}" aria-pressed="${current === option.value}" data-set-score="${option.value}"><strong>${option.value}</strong><span>${escapeHtml(option.label)}</span></button>`).join("")}</div>
     ${category.id === "doble" && !state.currentGame.scores[selectedCell.playerId]?.generala ? `<p class="sheet-note">La doble generala requiere una Generala cargada previamente.</p>` : ""}
   </section>`;
 }
 
 function historyTemplate() {
   const games = [...state.games].sort((a, b) => new Date(b.finishedAt) - new Date(a.finishedAt));
-  return `<section><div class="section-head"><span class="kicker">El libro del club</span><h1>Historial de partidas</h1><p class="lede">Cada resultado queda guardado en este dispositivo.</p></div>
-    ${games.length ? `<div class="history-list">${games.map((game) => { const scores = game.playerIds.map((id) => ({ id, total: totalFor(game.scores[id]) })).sort((a,b) => b.total-a.total); const winnerTotal = scores[0]?.total; const winners = scores.filter((score) => score.total === winnerTotal); return `<article class="history-item" data-history-id="${game.id}"><button class="history-summary" data-toggle-history="${game.id}" aria-expanded="false"><div><span class="winner-badge">★ ${winners.map((winner) => escapeHtml(getPlayer(winner.id)?.name || "Jugador")).join(" y ")}</span><span class="date">${formatDate(game.finishedAt)} · ${game.playerIds.length} jugadores</span><span class="history-toggle-copy">Ver planilla ▾</span></div><strong>${winnerTotal} pts</strong></button><div class="history-scores">${scores.map((score) => `<div class="history-score"><span>${escapeHtml(getPlayer(score.id)?.name || "Jugador")}</span><strong>${score.total} pts</strong></div>`).join("")}<div class="history-board"><table><thead><tr><th>Jugada</th>${game.playerIds.map((id) => `<th>${escapeHtml(getPlayer(id)?.name || "Jugador")}</th>`).join("")}</tr></thead><tbody>${categories.map((category) => `<tr><th>${escapeHtml(category.label)}</th>${game.playerIds.map((id) => `<td>${game.scores[id]?.[category.id] ?? "—"}</td>`).join("")}</tr>`).join("")}</tbody><tfoot><tr><th>Total</th>${game.playerIds.map((id) => `<td>${totalFor(game.scores[id])}</td>`).join("")}</tr></tfoot></table></div></div><div class="history-actions"><button class="text-danger" data-delete-game="${game.id}">Eliminar partida</button></div></article>`; }).join("")}</div>` : `<div class="empty-state"><span class="empty-die">⚄</span><h2>La cartelera está en blanco</h2><p>Terminá una partida y su resultado aparecerá acá.</p><button class="button" data-nav="game">Empezar una partida</button></div>`}
+  return `<section><div class="section-head"><h1>Historial de partidas</h1><p class="lede">Cada resultado queda guardado en este dispositivo.</p></div>
+    ${games.length ? `<div class="history-list">${games.map((game) => { const scores = game.playerIds.map((id) => ({ id, total: totalFor(game.scores[id]) })).sort((a,b) => b.total-a.total); const winnerTotal = scores[0]?.total; const winners = scores.filter((score) => score.total === winnerTotal); return `<article class="history-item" data-history-id="${game.id}"><button class="history-summary" data-toggle-history="${game.id}" aria-expanded="false"><div><span class="winner-badge">${winners.map((winner) => escapeHtml(getPlayer(winner.id)?.name || "Jugador")).join(" y ")}</span><span class="date">${formatDate(game.finishedAt)} · ${game.playerIds.length} jugadores</span><span class="history-toggle-copy">Ver planilla ▾</span></div><strong>${winnerTotal} pts</strong></button><div class="history-scores">${scores.map((score) => `<div class="history-score"><span>${escapeHtml(getPlayer(score.id)?.name || "Jugador")}</span><strong>${score.total} pts</strong></div>`).join("")}<div class="history-board">${scoreTableTemplate(game)}</div></div><div class="history-actions"><button class="text-danger" data-delete-game="${game.id}">Eliminar partida</button></div></article>`; }).join("")}</div>` : `<div class="empty-state"><span class="empty-die">${icon("history")}</span><h2>Todavía no hay partidas</h2><p>Terminá una partida y su resultado aparecerá acá.</p><button class="button" data-nav="game">Empezar una partida</button></div>`}
   </section>`;
 }
 
@@ -216,14 +276,14 @@ function playersTemplate() {
   const gamesCount = state.games.length;
   const totalPoints = stats.reduce((sum, player) => sum + player.points, 0);
   const totalGeneralas = stats.reduce((sum, player) => sum + player.generalas, 0);
-  return `<section><div class="section-head"><span class="kicker">Ranking local</span><h1>Jugadores del club</h1><p class="lede">Victorias, puntos y mejores marcas de todas las partidas guardadas.</p></div>
+  return `<section><div class="section-head"><h1>Jugadores de la mesa</h1><p class="lede">Victorias, puntos y mejores marcas de todas las partidas guardadas.</p></div>
     <div class="stats-strip"><div class="stat-main"><strong>${stats.length}</strong><span>jugadores</span></div><div class="stat-main"><strong>${gamesCount}</strong><span>partidas</span></div><div class="stat-main"><strong>${totalPoints}</strong><span>puntos anotados</span></div><div class="stat-main"><strong>${totalGeneralas}</strong><span>generalas</span></div></div>
-    ${stats.length ? `<div class="ranking"><div class="ranking-head"><span>#</span><span>Jugador</span><span>Ganó</span><span>Puntos</span></div>${stats.map((player, index) => `<div class="ranking-row"><span class="rank-number">${index + 1}</span><div class="ranking-name"><strong>${escapeHtml(player.name)}</strong><span>${player.games} partidas · mejor ${player.best} · prom. ${player.average}</span></div><span class="ranking-value">${player.wins}</span><span class="ranking-value">${player.points}</span></div>`).join("")}</div>` : `<div class="empty-state"><span class="empty-die">⚄</span><h2>Faltan nombres en la mesa</h2><p>Los jugadores se crean al preparar la primera partida.</p><button class="button" data-nav="game">Armar la mesa</button></div>`}
+    ${stats.length ? `<div class="ranking"><div class="ranking-head"><span>#</span><span>Jugador</span><span>Ganó</span><span>Puntos</span></div>${stats.map((player, index) => `<div class="ranking-row"><span class="rank-number">${index + 1}</span><div class="ranking-name"><strong>${escapeHtml(player.name)}</strong><span>${player.games} ${player.games === 1 ? "partida" : "partidas"} · mejor ${player.best} · prom. ${player.average}</span></div><span class="ranking-value">${player.wins}</span><span class="ranking-value">${player.points}</span></div>`).join("")}</div>` : `<div class="empty-state"><span class="empty-die">${icon("players")}</span><h2>Faltan nombres en la mesa</h2><p>Los jugadores se crean al preparar la primera partida.</p><button class="button" data-nav="game">Armar la mesa</button></div>`}
   </section>`;
 }
 
 function dialogTemplate() {
-  return `<div class="dialog-backdrop" role="presentation"><section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-copy"><h2 id="dialog-title">${escapeHtml(dialog.title)}</h2><p id="dialog-copy">${escapeHtml(dialog.message)}</p><div class="actions"><button class="button secondary" data-dialog-cancel>${escapeHtml(dialog.cancel || "Cancelar")}</button><button class="button ${dialog.danger ? "danger" : ""}" data-dialog-confirm>${escapeHtml(dialog.confirm || "Confirmar")}</button></div></section></div>`;
+  return `<div class="dialog-backdrop" role="presentation"><section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-copy">${dialog.celebrate ? `<div class="dialog-dice" aria-hidden="true">${diceFace(6).repeat(5)}</div>` : ""}<h2 id="dialog-title">${escapeHtml(dialog.title)}</h2><p id="dialog-copy">${escapeHtml(dialog.message)}</p><div class="actions"><button class="button secondary" data-dialog-cancel>${escapeHtml(dialog.cancel || "Cancelar")}</button><button class="button ${dialog.danger ? "danger" : ""}" data-dialog-confirm>${escapeHtml(dialog.confirm || "Confirmar")}</button></div></section></div>`;
 }
 
 function addPlayer(name) {
@@ -236,7 +296,7 @@ function addPlayer(name) {
   if (state.currentGame.playerIds.length >= 8) { showToast("La mesa admite hasta 8 jugadores."); return; }
   state.currentGame.playerIds.push(player.id);
   state.currentGame.scores[player.id] = Object.fromEntries(categories.map((category) => [category.id, null]));
-  saveState(); render();
+  saveState(); render(); document.querySelector("#player-name")?.focus();
 }
 
 function startGame() {
@@ -246,7 +306,16 @@ function startGame() {
   saveState(); render(); showToast("Mesa lista. ¡Que rueden los dados!");
 }
 
-function requestDialog(config) { dialog = config; render(); setTimeout(() => document.querySelector("[data-dialog-confirm]")?.focus(), 0); }
+function requestDialog(config) {
+  if (!focusReturn) {
+    const active = document.activeElement;
+    const action = ["data-new-game", "data-finish-game", "data-delete-game"].find((name) => active?.hasAttribute(name));
+    if (action) focusReturn = { selector: `[${action}="${active.getAttribute(action)}"]` };
+  }
+  dialog = config;
+  render();
+  setTimeout(() => document.querySelector(config.danger ? "[data-dialog-cancel]" : "[data-dialog-confirm]")?.focus(), 0);
+}
 
 document.addEventListener("submit", (event) => {
   if (event.target.id !== "setup-form") return;
@@ -256,11 +325,20 @@ document.addEventListener("submit", (event) => {
 document.addEventListener("click", (event) => {
   const target = event.target.closest("button, [data-close-sheet]");
   if (!target) return;
+  if (target.hasAttribute("data-toggle-theme")) {
+    theme = theme === "light" ? "dark" : "light";
+    try { localStorage.setItem(THEME_KEY, theme); } catch { showToast("La apariencia se aplicó, pero no pudo guardarse."); }
+    applyTheme();
+    const toggle = document.querySelector("[data-toggle-theme]");
+    toggle.innerHTML = `${icon(theme === "light" ? "moon" : "sun")}<span>${theme === "light" ? "Oscuro" : "Claro"}</span>`;
+    toggle.setAttribute("aria-label", `Activar modo ${theme === "light" ? "oscuro" : "claro"}`);
+    return;
+  }
   if (target.dataset.nav) { view = target.dataset.nav; selectedCell = null; render(); return; }
   if (target.dataset.addExisting) { addPlayer(getPlayer(target.dataset.addExisting)?.name || ""); return; }
   if (target.dataset.removePlayer) { const id = target.dataset.removePlayer; state.currentGame.playerIds = state.currentGame.playerIds.filter((item) => item !== id); delete state.currentGame.scores[id]; if (!state.currentGame.playerIds.length) state.currentGame = null; saveState(); render(); return; }
   if (target.hasAttribute("data-start-game")) { startGame(); return; }
-  if (target.dataset.scorePlayer) { selectedCell = { playerId: target.dataset.scorePlayer, categoryId: target.dataset.scoreCategory }; focusReturn = { ...selectedCell }; render(); setTimeout(() => document.querySelector(".score-option")?.focus(), 0); return; }
+  if (target.dataset.scorePlayer) { selectedCell = { playerId: target.dataset.scorePlayer, categoryId: target.dataset.scoreCategory }; focusReturn = { ...selectedCell }; render(); setTimeout(() => (document.querySelector(".score-option.selected") || document.querySelector(".score-option"))?.focus(), 0); return; }
   if (target.hasAttribute("data-close-sheet")) { selectedCell = null; render(); restoreOverlayFocus(); return; }
   if (target.dataset.setScore !== undefined) {
     const value = Number(target.dataset.setScore);
@@ -278,12 +356,14 @@ document.addEventListener("click", (event) => {
   if (target.hasAttribute("data-finish-game")) {
     const totals = state.currentGame.playerIds.map((id) => ({ id, total: totalFor(state.currentGame.scores[id]) }));
     const max = Math.max(...totals.map((item) => item.total));
-    const winners = totals.filter((item) => item.total === max).map((item) => getPlayer(item.id)?.name).join(" y ");
+    const winnerNames = totals.filter((item) => item.total === max).map((item) => getPlayer(item.id)?.name);
+    const winners = winnerNames.join(" y ");
     triggerWinConfetti();
     requestDialog({
-      title: `🎉 ${winners} ${winners.includes(" y ") ? "empatan" : "gana"} con ${max} pts`,
+      title: `${winners} ${winnerNames.length > 1 ? "empatan" : "gana"} con ${max} pts`,
       message: "Al cerrar, la partida se guardará en el historial y actualizará las estadísticas.",
       confirm: "Guardar resultado",
+      celebrate: true,
       onConfirm: () => {
         triggerWinConfetti();
         const finished = { ...state.currentGame, finishedAt: new Date().toISOString() };
@@ -293,7 +373,7 @@ document.addEventListener("click", (event) => {
         view = "history";
         const saved = saveState();
         render();
-        showToast(saved ? "Partida guardada en el historial." : "El resultado quedó abierto, pero no pudo guardarse en el dispositivo.");
+        showToast(saved ? "Partida guardada en el historial." : "El resultado sigue en esta sesión, pero no pudo guardarse en el dispositivo.");
       }
     });
     return;

@@ -1,105 +1,64 @@
----
-name: Generala
-description: Una cartelera de club social convertida en tanteador táctil.
-colors:
-  club-plum: "#3B2854"
-  lavender-field: "#D8CBE8"
-  action-lime: "#CBEA64"
-  raspberry: "#C73E5A"
-  ink: "#241B2F"
-  paper: "#F8F4FC"
-  success: "#287757"
-typography:
-  display:
-    fontFamily: "Avenir Next Condensed, Arial Narrow, sans-serif"
-    fontSize: "clamp(2rem, 9vw, 4.5rem)"
-    fontWeight: 900
-    lineHeight: 0.95
-    letterSpacing: "-0.03em"
-  body:
-    fontFamily: "Avenir Next, Helvetica Neue, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 500
-    lineHeight: 1.45
-rounded:
-  control: "12px"
-  panel: "16px"
-  token: "999px"
-spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
-  xl: "40px"
-components:
-  button-primary:
-    backgroundColor: "{colors.action-lime}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "14px 18px"
-  score-cell:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    size: "52px"
----
+# Generala: el club de la mesa
 
-# Design System: Generala
+La app se ve y se siente como un juego móvil: fondo violeta, piezas con volumen que parecen fichas apoyadas sobre la mesa, y amarillo reservado para la acción principal y para quien va ganando. La planilla sigue siendo el centro; el estilo suma carácter sin restar legibilidad durante una partida presencial.
 
-## Overview
+## Color y apariencia
 
-**Creative North Star: "La cartelera del club"**
+| Rol | Claro | Oscuro |
+| --- | --- | --- |
+| Fondo (`--ground`) | `#5934a6` | `#211438` |
+| Superficie (`--surface`) | `#fffaf0` | `#34224e` |
+| Ficha (`--tile`) | `#ffffff` | `#432c63` |
+| Texto (`--ink`) | `#33244d` | `#fff7eb` |
+| Texto secundario | `#776780` | `#c4b4d7` |
+| Acento sobre superficie | `#5934a6` | `#c8acff` |
+| Barra y encabezados (`--chrome`) | `#472783` | `#1a102e` |
+| Acción y líder (`--yellow`) | `#ffcf54` | `#ffcf54` |
+| Canto del botón | `#c0831f` | `#c0831f` |
 
-La interfaz toma el lenguaje directo de una pizarra de torneo de barrio: nombres grandes, colores sólidos, fichas numeradas y una tabla que se entiende desde el otro lado de la mesa. No imita papel antiguo; traduce ese ritual a controles táctiles contemporáneos.
+Colores de apoyo, iguales en ambos modos: rosa `#ff8daf`, lila `#b69aff` y menta `#7fe0c3`. Se usan en avatares, fichas de estadísticas, dados decorativos y confeti. Llevan siempre texto oscuro fijo (`#33244d`).
 
-**Key Characteristics:** jerarquía numérica, contraste alto, tablas sin ambigüedad y detalles gráficos contenidos.
+El fondo suma un resplandor superior y una trama de puntos muy tenue. En la primera visita se respeta la apariencia del sistema; el selector del encabezado guarda la preferencia en `generala.theme.v1`. El `theme-color` del navegador coincide con el fondo de cada modo.
 
-## Colors
+## Tipografía y forma
 
-Berenjena de club y lavanda media sostienen la superficie; los paneles internos usan un lila blanquecino diferenciado, la lima fresca señala la acción y la frambuesa marca foco o peligro. El lienzo nunca debe percibirse blanco.
+Fredoka Variable (`@fontsource-variable/fredoka`, empaquetada por Vite, sin pedidos a terceros), con `ui-rounded` como respaldo. Títulos de 20 a 58 px en peso 700 con sombra dura inferior cuando van sobre el fondo; texto de 15 a 17 px; etiquetas en mayúsculas de 11 px con espaciado amplio. Todos los números usan cifras tabulares.
 
-**Regla de la ficha lima.** La lima se reserva para acción, turno o ganador; nunca decora superficies completas.
+El volumen se logra con cantos sólidos (`box-shadow: 0 Npx 0 color`), nunca con sombras difusas. Paneles: radio 24 px y canto de 7 px. Botones: radio 16 a 20 px y canto de 5 px que se hunde al presionar. Los únicos degradados son el brillo del botón amarillo y el resplandor del fondo.
 
-## Typography
+Los dados se dibujan con CSS (`diceFace()` en `src/app.js` y `.dice-face` en los estilos): una grilla de 3×3 puntos que se muestran según la cara. El tamaño y los colores salen de `--die`, `--die-bg`, `--pip` y `--die-edge`.
 
-Los encabezados usan una sans condensada pesada disponible en el sistema; el cuerpo usa una sans humanista del sistema. Los números siempre emplean cifras tabulares.
+## Estructura y navegación
 
-## Layout
+El encabezado muestra la marca (dado amarillo inclinado, nombre y lema) y el selector de apariencia. Partida, Historial y Jugadores viven en una barra flotante al pie en celular, con el destino activo como ficha amarilla elevada; en escritorio pasan al encabezado como píldoras.
 
-El viewport nunca desplaza el `body`: la aplicación ocupa exactamente el alto disponible y solamente `.page` maneja el desplazamiento vertical, sin barra visible ni cambios de ancho entre secciones. Durante una partida móvil, la marca superior se retira y aparece un HUD compacto de juego con progreso, reinicio y Finalizar; la planilla distribuye sus once filas en el resto del alto disponible sin scroll vertical y conserva solamente desplazamiento horizontal cuando hay muchos jugadores. La navegación vive en una fila propia al pie del layout —nunca superpuesta al contenido— y contempla el área segura del dispositivo. En escritorio, el contenido se centra hasta 1100px y la navegación pasa al encabezado.
+La aplicación ocupa `100dvh`. El contenido desplaza dentro de `.page`; durante una partida, la planilla tiene su propio desplazamiento vertical y horizontal.
 
-## Elevation & Depth
+## Inicio
 
-La profundidad es estructural: paneles importantes usan una sombra berenjena oscura desplazada, como una placa montada sobre otra. Los controles internos se separan con color y reglas, no con sombras repetidas.
+Titular grande, tres dados flotando y, debajo, el panel "Armá tu equipo". Cada jugador elegido es una ficha con avatar de color e inicial. Los habituales aparecen como píldoras para sumar con un toque. "¡A jugar!" se habilita desde dos jugadores. Desde 960 px el titular y el panel se ubican en dos columnas.
 
-## Shapes
+## Tanteador
 
-Paneles de 16px y controles de 12px. Las fichas pequeñas pueden ser circulares; las acciones principales nunca son píldoras.
+- Nombres en una franja oscura fija; totales en una franja lila fija debajo.
+- El máximo positivo se muestra como ficha amarilla con canto. Los empates reciben el mismo tratamiento; los ceros iniciales no destacan.
+- Las jugadas del 1 al 6 se identifican con su dado (con texto accesible oculto); las especiales llevan un símbolo amarillo y su nombre.
+- Sin cargar: casillero hundido con `·`. Tachado: `×` en tono de alerta, con etiqueta accesible "tachado, 0 puntos".
+- Una barra amarilla muestra el avance real de casilleros completados.
+- Cada botón de puntaje mide al menos 44 px en ambas dimensiones.
+- El editor sube desde abajo con borde superior amarillo; las opciones son fichas grandes y la actual queda en amarillo. Corregir requiere confirmación.
+- Al finalizar, el diálogo muestra cinco dados en seis (una generala) y confeti con la paleta de la app.
 
-## Components
+## Historial y jugadores
 
-### Score cells
+El historial muestra cada partida como panel: ganador con medalla, fecha y puntaje. La planilla expandida reutiliza el tanteador en modo lectura. Eliminar exige confirmación.
 
-Cuadrados táctiles de al menos 48px, con número grande, estado vacío explícito y foco visible. La celda activa usa lima y un leve desplazamiento.
+Jugadores presenta cuatro fichas de color con los totales y un ranking con medallas de oro, plata y bronce para los tres primeros. Los valores salen de las partidas locales; no se inventan estadísticas.
 
-### Buttons
+## Movimiento
 
-Botones sólidos, textos verbales y sombra de presión de 3px. Al activarse, la sombra colapsa para dar sensación de ficha mecánica.
+Dados que flotan, estrellas que titilan, rebote al abrir editor, diálogos y avisos, y botones que se hunden. Con movimiento reducido se desactivan las animaciones decorativas, el confeti y las transiciones.
 
-### Navigation
+## Accesibilidad y persistencia
 
-Tres destinos estables: Partida, Historial y Jugadores. Ícono simple más etiqueta siempre visible.
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** mantener el total y los nombres visibles durante la carga.
-- **Do** usar color más texto o símbolo para cada estado.
-- **Do** sostener blancos táctiles mínimos de 44px.
-
-### Don't:
-
-- **Don't** encerrar cada métrica en una tarjeta independiente.
-- **Don't** usar degradados, vidrio o brillos decorativos.
-- **Don't** ocultar la tabla completa detrás de un flujo de turnos obligatorio.
+Foco visible (amarillo sobre el fondo, acento sobre las superficies), controles táctiles de al menos 44 px, etiquetas completas para celdas y acciones, fondo inerte durante diálogos y ciclo de teclado dentro de ellos. Se mantiene la clave de datos `generala.club.v1`; el rediseño no migra ni elimina partidas.
