@@ -48,17 +48,31 @@ function shuffled(list) {
   return result;
 }
 
+// Una cara al frente (distinta de la anterior) y una inclinación que siempre deja ver tres caras.
+function randomPose(previousFace) {
+  const faces = [1, 2, 3, 4, 5, 6].filter((face) => face !== previousFace);
+  return {
+    face: faces[Math.floor(Math.random() * faces.length)],
+    quarterTurn: Math.floor(Math.random() * 4) * (Math.PI / 2),
+    tilt: [between(0.4, 0.62), randomSign() * between(0.35, 0.72), between(-0.24, 0.24)]
+  };
+}
+
+function poseQuaternion({ face, quarterTurn, tilt }) {
+  return new Quaternion().setFromEuler(new Euler(...tilt))
+    .multiply(new Quaternion().setFromAxisAngle(FRONT, quarterTurn))
+    .multiply(new Quaternion().setFromUnitVectors(new Vector3(...FACES[face]), FRONT));
+}
+
 // Una tirada nueva por cada carga de la app: cambian el color de cada lugar, la cara, la inclinación y el giro.
-// Al navegar entre pestañas se conserva. La inclinación siempre deja ver tres caras.
+// Al navegar entre pestañas se conserva.
 function rollDice() {
   const colors = shuffled(COLORS);
   return SLOTS.map((slot, index) => ({
     ...slot,
     ...colors[index],
     y: slot.y + between(-0.03, 0.03),
-    face: 1 + Math.floor(Math.random() * 6),
-    quarterTurn: Math.floor(Math.random() * 4) * (Math.PI / 2),
-    tilt: [between(0.4, 0.62), randomSign() * between(0.35, 0.72), between(-0.24, 0.24)],
+    ...randomPose(),
     tumble: [-between(5, 8), randomSign() * between(3.5, 6.5), randomSign() * between(2, 4)]
   }));
 }
@@ -68,6 +82,8 @@ const DICE = rollDice();
 const FOV = 24;
 const INTRO_MS = 1150;
 const STAGGER_MS = 110;
+const ROLL_MS = 750;
+const ROLL_HOP = 0.17;
 const MAX_CONTEXT_LOSSES = 3;
 
 const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -75,6 +91,7 @@ let stage = null;
 let host = null;
 let frame = 0;
 let introStart = null;
+let hovered = -1;
 let contextLosses = 0;
 
 function pipPositions(number) {
@@ -186,14 +203,10 @@ function createStage() {
       new Mesh(geometries.body, new MeshPhysicalMaterial({ color: spec.color, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.16 })),
       new Mesh(geometries.pips, new MeshPhysicalMaterial({ color: spec.pip, roughness: 0.45, clearcoat: 0.3 }))
     );
-    const [nx, ny, nz] = FACES[spec.face];
-    const rest = new Quaternion().setFromEuler(new Euler(...spec.tilt))
-      .multiply(new Quaternion().setFromAxisAngle(FRONT, spec.quarterTurn))
-      .multiply(new Quaternion().setFromUnitVectors(new Vector3(nx, ny, nz), FRONT));
     const shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false, depthTest: false }));
     shadow.renderOrder = -1;
     scene.add(shadow, group);
-    return { spec, group, rest, shadow };
+    return { spec, group, rest: poseQuaternion(spec), shadow, roll: null };
   });
 
   canvas.addEventListener("webglcontextlost", () => {
@@ -230,23 +243,34 @@ function resize() {
 
 const spin = new Quaternion();
 const spinEuler = new Euler();
+const pose = new Quaternion();
+const rollTurn = new Quaternion();
 
 function draw(now) {
   const still = motionQuery.matches;
   const seconds = now / 1000;
-  stage.dice.forEach(({ spec, group, rest, shadow }, index) => {
+  stage.dice.forEach((die, index) => {
+    const { spec, group, rest, shadow } = die;
+    if (die.roll && now - die.roll.start >= ROLL_MS) die.roll = null;
+    const rolled = die.roll ? Math.max(0, now - die.roll.start) / ROLL_MS : 0;
     const progress = still ? 1 : Math.min(1, Math.max(0, (now - introStart - index * STAGGER_MS) / INTRO_MS));
     const left = (1 - progress) ** 3;
     const swing = still ? 0 : Math.sin(seconds * 1.35 + spec.phase);
     const drift = still ? 0 : Math.sin(seconds * 0.8 + spec.phase * 1.7);
     const fall = still ? 0 : Math.abs(Math.cos(progress * Math.PI * 2.5)) * (1 - progress) ** 1.6;
-    const lift = swing * 0.028 + fall * 0.75;
+    const lift = swing * 0.028 + fall * 0.75 + Math.sin(rolled * Math.PI) * ROLL_HOP;
     const x = (spec.x - 0.5) * (stage.width / stage.height);
 
     group.position.set(x, spec.y + lift, 0);
     group.scale.setScalar(spec.size * Math.min(1, progress * 5));
     spinEuler.set(left * spec.tumble[0] + swing * 0.05, left * spec.tumble[1] + drift * 0.13, left * spec.tumble[2]);
-    group.quaternion.copy(spin.setFromEuler(spinEuler)).multiply(rest);
+    pose.copy(rest);
+    if (die.roll) {
+      // Una vuelta completa mientras pasa de la posición anterior a la nueva.
+      const eased = 1 - (1 - rolled) ** 3;
+      pose.slerpQuaternions(die.roll.from, rest, eased).premultiply(rollTurn.setFromAxisAngle(die.roll.axis, eased * Math.PI * 2));
+    }
+    group.quaternion.copy(spin.setFromEuler(spinEuler)).multiply(pose);
 
     const spread = spec.size * (1.35 - Math.min(lift, 0.5) * 0.7);
     shadow.position.set(x, -0.455, -0.5);
@@ -255,6 +279,38 @@ function draw(now) {
   });
   stage.renderer.render(stage.scene, stage.camera);
 }
+
+function dieAt(event) {
+  const box = host.getBoundingClientRect();
+  const x = (event.clientX - box.left - box.width / 2) / box.height;
+  const y = 0.5 - (event.clientY - box.top) / box.height;
+  return stage.dice.findIndex(({ spec }) => Math.hypot(x - (spec.x - 0.5) * (box.width / box.height), y - spec.y) < spec.size * 0.72);
+}
+
+function rollDie(index) {
+  const die = stage.dice[index];
+  const now = performance.now();
+  if (!die || die.roll || now < introStart + index * STAGGER_MS + INTRO_MS) return;
+  const from = die.rest;
+  Object.assign(die.spec, randomPose(die.spec.face));
+  die.rest = poseQuaternion(die.spec);
+  if (motionQuery.matches) { draw(now); return; }
+  die.roll = { start: now, from, axis: new Vector3(-1, randomSign() * between(0.3, 1), between(-0.4, 0.4)).normalize() };
+}
+
+// Con el mouse, cada dado rueda al entrar el cursor. En pantallas táctiles, al tocarlo (no al desplazar la página).
+function onPointerMove(event) {
+  if (event.pointerType !== "mouse" || !host) return;
+  const index = dieAt(event);
+  if (index === hovered) return;
+  hovered = index;
+  host.style.cursor = index < 0 ? "" : "pointer";
+  if (!motionQuery.matches) rollDie(index);
+}
+
+function onPointerLeave() { hovered = -1; }
+
+function onClick(event) { if (host) rollDie(dieAt(event)); }
 
 function loop(now) {
   if (!host?.isConnected) { unmountDice(); return; }
@@ -274,6 +330,12 @@ motionQuery.addEventListener("change", () => { if (host) play(); });
 /** Muestra los dados en `element`. Reutiliza el mismo lienzo en cada llamada. Lanza un error si no hay WebGL. */
 export function mountDice(element) {
   stage ??= createStage();
+  if (host !== element) {
+    hovered = -1;
+    element.addEventListener("pointermove", onPointerMove);
+    element.addEventListener("pointerleave", onPointerLeave);
+    element.addEventListener("click", onClick);
+  }
   host = element;
   host.prepend(stage.canvas);
   host.classList.add("is-3d");

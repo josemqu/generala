@@ -61,7 +61,7 @@ Jugadores presenta cuatro fichas de color con los totales y un ranking con medal
 
 ## Movimiento
 
-Dados que flotan, estrellas que titilan, rebote al abrir editor, diálogos y avisos, y botones que se hunden. Al cambiar de pestaña, la ficha amarilla se desliza hasta el nuevo destino en 220 ms. Con movimiento reducido se desactivan las animaciones decorativas, el confeti y las transiciones.
+Dados que flotan y ruedan a otra cara al pasar el cursor o tocarlos, estrellas que titilan, rebote al abrir editor, diálogos y avisos, y botones que se hunden. Al cambiar de pestaña, la ficha amarilla se desliza hasta el nuevo destino en 220 ms. Con movimiento reducido se desactivan las animaciones decorativas, el confeti y las transiciones.
 
 ## Accesibilidad y persistencia
 
