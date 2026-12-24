@@ -254,7 +254,7 @@ function diceFace(number, extraClass = "") {
 
 function setupTemplate() {
   const selected = state.currentGame?.playerIds || [];
-  const available = state.players.filter((player) => !selected.includes(player.id));
+  const available = state.players.filter((player) => !player.archived && !selected.includes(player.id));
   return `<section class="setup-stage">
     <div class="setup-heading"><span class="club-label">LOS DADOS NOS JUNTAN</span><h1>Una mesa.<br>Mil revanchas<span>.</span></h1><p class="lede">Juntá a tu gente. Prepará los dados.<br>Nosotros llevamos los puntos.</p><div class="dice-scene" aria-hidden="true"><span class="scene-star star-one">✦</span><span class="scene-star star-two">✧</span>${diceFace(5, "hero-die hero-die-one")}${diceFace(3, "hero-die hero-die-two")}${diceFace(6, "hero-die hero-die-three")}<span class="dice-shadow"></span></div><div class="setup-facts"><span>${icon("players")} 2 a 8 jugadores</span><span>${icon("check")} Sin cuentas</span></div></div>
     <form class="player-builder" id="setup-form">
@@ -262,7 +262,7 @@ function setupTemplate() {
       <div class="add-player-row"><input class="text-input" id="player-name" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Ej. Abu, Sofi, Martín"><button class="button" type="submit" aria-label="Agregar jugador">Agregar</button></div>
       <div class="player-list" id="selected-players">${selected.length ? selected.map((id) => `<div class="player-chip" data-chip="${id}">${selected.length > 1 ? `<button type="button" class="chip-grip" data-move-player="${id}" aria-label="Mover a ${escapeHtml(getPlayer(id)?.name || "jugador")}" aria-describedby="move-help">${icon("grip")}</button>` : ""}<span class="number avatar-${Math.max(0, state.players.findIndex((player) => player.id === id)) % 4}">${escapeHtml((getPlayer(id)?.name || "J").slice(0, 1).toLocaleUpperCase("es"))}</span><strong>${escapeHtml(getPlayer(id)?.name || "Jugador")}</strong><button type="button" data-remove-player="${id}" aria-label="Quitar a ${escapeHtml(getPlayer(id)?.name || "jugador")}">${icon("close")}</button></div>`).join("") : `<div class="empty-builder"><span class="empty-seats" aria-hidden="true"><i>?</i><i>?</i><i>?</i></span><strong>Hay lugar para tu gente</strong><span>Agregá al menos 2 jugadores para empezar.</span></div>`}</div>
       <span id="move-help" hidden>Arrastrá, o usá las flechas arriba y abajo, para cambiar el orden.</span>
-      ${available.length ? `<div class="suggestions"><p>Jugadores habituales</p><div class="suggestion-list">${available.map((player) => `<button class="suggestion" type="button" data-add-existing="${player.id}">+ ${escapeHtml(player.name)}</button>`).join("")}</div></div>` : ""}
+      ${available.length ? `<div class="suggestions"><p>Jugadores habituales <span id="forget-help">Mantené presionado un nombre para eliminarlo.<span class="sr-only"> Con teclado, usá la tecla Suprimir.</span></span></p><div class="suggestion-list">${available.map((player) => `<button class="suggestion" type="button" data-add-existing="${player.id}" aria-describedby="forget-help">+ ${escapeHtml(player.name)}</button>`).join("")}</div></div>` : ""}
       <button class="button start-game" type="button" data-start-game ${selected.length < 2 ? "disabled" : ""}>${icon("die")} ¡A jugar! <span class="play-arrow" aria-hidden="true">→</span></button>
     <p class="local-note">${icon("check")} Tu partida queda guardada en este dispositivo.</p></form>
   </section>`;
@@ -355,6 +355,7 @@ function addPlayer(name) {
   if (!cleanName) return;
   let player = state.players.find((item) => item.name.toLocaleLowerCase("es") === cleanName.toLocaleLowerCase("es"));
   if (!player) { player = { id: uid(), name: cleanName, createdAt: new Date().toISOString() }; state.players.push(player); }
+  delete player.archived;
   if (!state.currentGame) state.currentGame = { id: uid(), playerIds: [], scores: {}, startedAt: null, started: false };
   if (state.currentGame.playerIds.includes(player.id)) { showToast(`${player.name} ya está en la mesa.`); return; }
   if (state.currentGame.playerIds.length >= 8) { showToast("La mesa admite hasta 8 jugadores."); return; }
@@ -432,6 +433,65 @@ function startChipDrag(event, grip) {
   frame = requestAnimationFrame(autoScroll);
 }
 
+// Si el jugador tiene partidas, se archiva en vez de borrarse: el historial y el ranking siguen necesitando su nombre.
+function hasGames(id) { return state.games.some((game) => game.playerIds.includes(id)); }
+
+function forgetPlayer(id) {
+  if (hasGames(id)) getPlayer(id).archived = true;
+  else state.players = state.players.filter((player) => player.id !== id);
+}
+
+function requestForgetPlayer(id) {
+  const player = getPlayer(id);
+  if (!player) return;
+  focusReturn = { selector: `[data-add-existing="${id}"]` };
+  requestDialog({
+    title: `¿Eliminar a ${player.name}?`,
+    message: `Ya no aparecerá entre los jugadores habituales.${hasGames(id) ? " Sus partidas y estadísticas se conservan." : ""}`,
+    confirm: "Eliminar",
+    danger: true,
+    onConfirm: () => {
+      forgetPlayer(id);
+      dialog = null;
+      focusReturn = { selector: "#setup-form [type='submit']" };
+      const saved = saveState();
+      render();
+      showToast(saved ? `${player.name} ya no está en la lista.` : "El cambio sigue en esta sesión, pero no pudo guardarse en el dispositivo.");
+    }
+  });
+}
+
+const HOLD_MS = 550;
+const HOLD_TOLERANCE = 10;
+let swallowClick = false;
+
+function startHold(event, chip) {
+  const { pointerId, clientX, clientY } = event;
+  let fired = false;
+  chip.classList.add("is-holding");
+  const timer = setTimeout(() => {
+    fired = true;
+    swallowClick = true;
+    requestForgetPlayer(chip.dataset.addExisting);
+  }, HOLD_MS);
+  const finish = () => {
+    clearTimeout(timer);
+    chip.classList.remove("is-holding");
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onEnd);
+    document.removeEventListener("pointercancel", onEnd);
+    // Al soltar, el navegador puede mandar un clic que caería sobre el diálogo recién abierto.
+    if (fired) setTimeout(() => { swallowClick = false; }, 80);
+  };
+  const onMove = (move) => {
+    if (move.pointerId === pointerId && !fired && Math.hypot(move.clientX - clientX, move.clientY - clientY) > HOLD_TOLERANCE) finish();
+  };
+  const onEnd = (end) => { if (end.pointerId === pointerId) finish(); };
+  document.addEventListener("pointermove", onMove);
+  document.addEventListener("pointerup", onEnd);
+  document.addEventListener("pointercancel", onEnd);
+}
+
 function startGame() {
   if (!state.currentGame || state.currentGame.playerIds.length < 2) return;
   state.currentGame.started = true;
@@ -453,6 +513,16 @@ function requestDialog(config) {
 document.addEventListener("submit", (event) => {
   if (event.target.id !== "setup-form") return;
   event.preventDefault(); const input = document.querySelector("#player-name"); addPlayer(input.value);
+});
+
+document.addEventListener("click", (event) => {
+  if (!swallowClick) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
+document.addEventListener("contextmenu", (event) => {
+  if (event.target.closest?.("[data-add-existing]")) event.preventDefault();
 });
 
 document.addEventListener("click", (event) => {
@@ -518,6 +588,9 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("pointerdown", (event) => {
+  swallowClick = false;
+  const chip = event.target.closest("[data-add-existing]");
+  if (chip && event.button === 0 && event.isPrimary) { startHold(event, chip); return; }
   const grip = event.target.closest("[data-move-player]");
   if (grip && event.button === 0 && !document.querySelector(".is-sorting")) startChipDrag(event, grip);
 });
@@ -532,6 +605,8 @@ document.addEventListener("keydown", (event) => {
     grip.focus();
     return;
   }
+  const suggestion = event.target.closest?.("[data-add-existing]");
+  if (suggestion && (event.key === "Delete" || event.key === "Backspace")) { event.preventDefault(); requestForgetPlayer(suggestion.dataset.addExisting); return; }
   if (event.key === "Escape") { if (dialog) dialog = null; else selectedCell = null; render(); restoreOverlayFocus(); return; }
   if (event.key === "Tab" && (dialog || selectedCell)) {
     const overlay = document.querySelector(dialog ? ".dialog" : ".sheet");
