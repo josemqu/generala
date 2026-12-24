@@ -32,7 +32,7 @@ Los dados se dibujan con CSS (`diceFace()` en `src/app.js` y `.dice-face` en los
 
 El encabezado muestra la marca (dado amarillo inclinado, nombre y lema) y el selector de apariencia. Partida, Historial y Jugadores viven en una barra flotante al pie en celular, con el destino activo como ficha amarilla elevada; en escritorio pasan al encabezado como píldoras.
 
-La aplicación ocupa `100dvh`. El contenido desplaza dentro de `.page`; durante una partida, la planilla tiene su propio desplazamiento vertical y horizontal.
+La aplicación ocupa `100dvh`. El contenido desplaza dentro de `.page`; durante una partida, la planilla tiene su propio desplazamiento vertical y horizontal. En celular, la barra flota sobre el contenido, y la planilla ocupa todo el ancho y sigue por detrás de ella hasta el borde inferior.
 
 ## Inicio
 
@@ -43,7 +43,7 @@ Titular grande, tres dados flotando y, debajo, el panel "Armá tu equipo". Cada 
 - Nombres en una franja oscura fija; totales en una franja lila fija debajo.
 - El máximo positivo se muestra como ficha amarilla con canto. Los empates reciben el mismo tratamiento; los ceros iniciales no destacan.
 - La columna de quien tiene el turno se pinta de lila (`--turn`), con el nombre sobre `--lilac`. El turno es de quien tiene menos casilleros cargados; si hay empate, del primero en el orden de la mesa. Corregir un puntaje no cambia el turno.
-- Las jugadas del 1 al 6 se identifican con su dado (con texto accesible oculto); las especiales llevan un símbolo amarillo y su nombre.
+- Las jugadas del 1 al 6 se identifican con su dado (con texto accesible oculto); las especiales llevan un símbolo amarillo y su nombre. Dados y símbolos miden lo mismo y comparten el eje. La columna tiene ancho fijo (102 px en celular, 122 px en pantallas anchas) y el resto se reparte entre los jugadores.
 - Sin cargar: casillero hundido con `·`. Tachado: `×` en tono de alerta, con etiqueta accesible "tachado, 0 puntos".
 - Durante la partida, el alto libre se reparte entre las 11 jugadas (de 45 a 54 px cada una) para evitar el desplazamiento. En celular, Abandonar y Finalizar van en el encabezado, y el título y el conteo quedan solo como texto accesible.
 - Una barra amarilla muestra el avance real de casilleros completados.
@@ -53,7 +53,7 @@ Titular grande, tres dados flotando y, debajo, el panel "Armá tu equipo". Cada 
 
 ## Historial y jugadores
 
-El historial muestra cada partida como panel: ganador con medalla, fecha y puntaje. La planilla expandida reutiliza el tanteador en modo lectura. Eliminar exige confirmación.
+El historial muestra cada partida como una ficha compacta de unos 60 px: medalla, ganador, fecha y puntaje. Al tocarla se abren los puntajes, la planilla y la opción de eliminar. La planilla expandida reutiliza el tanteador en modo lectura. Eliminar exige confirmación.
 
 Jugadores presenta cuatro fichas de color con los totales y un ranking con medallas de oro, plata y bronce para los tres primeros. Los valores salen de las partidas locales; no se inventan estadísticas.
 

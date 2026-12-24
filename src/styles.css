@@ -212,9 +212,9 @@ h3 { font-size: 17px; }
 .score-wrap { overflow: hidden; display: flex; flex-direction: column; min-height: 0; margin-bottom: 7px; }
 .score-scroll { overflow: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--control) var(--surface); }
 .score-scroll:focus-visible { outline-offset: -3px; }
-.score-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.category-col { width: 114px; }
-.player-col { width: 84px; }
+/* La columna de jugadas tiene ancho fijo; lo que sobra se reparte solo entre los jugadores. */
+.score-table { --category-width: 122px; --player-width: 84px; --mark: 30px; width: 100%; min-width: calc(var(--category-width) + var(--players) * var(--player-width)); table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.category-col { width: var(--category-width); }
 .score-table th, .score-table td { padding: 3px 4px; height: 52px; text-align: center; background: var(--surface); }
 .score-table tbody tr + tr th, .score-table tbody tr + tr td { border-top: 1px solid var(--line); }
 .score-table th:first-child { text-align: left; padding-left: 14px; }
@@ -229,9 +229,10 @@ h3 { font-size: 17px; }
 .score-table .names-row th:first-child, .score-table .totals-row th:first-child { left: 0; z-index: 6; }
 .score-table td.is-turn, .score-table .totals-row td.is-turn { background: var(--turn); }
 .score-table .names-row th.is-turn { background: var(--lilac); color: #33244d; font-weight: 700; }
-.table-die { --die: 30px; --die-bg: var(--tile); --pip: var(--accent); --die-edge: var(--control); vertical-align: middle; }
+.table-die { --die: var(--mark); --die-bg: var(--tile); --pip: var(--accent); --die-edge: var(--control); vertical-align: middle; }
 :root[data-theme="dark"] .table-die { --die-bg: #fff7eb; --pip: #33244d; --die-edge: #140a27; }
-.category-symbol { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 7px; border-radius: 9px; background: var(--yellow); color: var(--on-yellow); font-size: 14px; line-height: 1; vertical-align: middle; box-shadow: 0 2px 0 var(--button-edge); }
+.category-label { display: flex; align-items: center; gap: 6px; line-height: 1; }
+.category-symbol { display: grid; flex-shrink: 0; place-items: center; width: var(--mark); height: var(--mark); border-radius: 9px; background: var(--yellow); color: var(--on-yellow); font-size: 14px; line-height: 1; vertical-align: middle; box-shadow: 0 2px 0 var(--button-edge); }
 .score-cell { display: block; width: 100%; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; border-radius: 13px; font-size: 19px; font-weight: 700; }
 .score-cell.empty { background: var(--input-bg); color: var(--control); box-shadow: inset 0 3px 0 rgba(51, 36, 77, .07); }
 .saved-score { font-size: 17px; font-weight: 700; }
@@ -279,22 +280,24 @@ h3 { font-size: 17px; }
 .empty-die .icon { width: 34px; height: 34px; }
 .empty-state h2 { font-size: 23px; }
 .empty-state p { color: var(--muted); margin: 8px 0 22px; }
-.history-list { display: grid; gap: 20px; padding-bottom: 8px; }
-.history-item { overflow: hidden; }
-.history-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 18px 18px 14px; text-align: left; border: 0; background: transparent; }
+.history-list { display: grid; gap: 14px; padding-bottom: 8px; }
+.history-item { overflow: hidden; border-radius: 20px; box-shadow: 0 5px 0 var(--panel-edge); }
+.history-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 9px 14px 9px 12px; text-align: left; border: 0; background: transparent; }
 .history-summary:focus-visible { outline-offset: -4px; }
-.winner-badge { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
-.winner-badge::before { content: "★"; display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--yellow); color: var(--on-yellow); font-size: 15px; box-shadow: 0 3px 0 var(--button-edge); }
-.history-summary > strong { padding: 6px 13px; border-radius: 13px; background: var(--selected); color: var(--accent); font-size: 19px; font-weight: 700; white-space: nowrap; }
-.history-summary .date { display: block; color: var(--muted); font-size: 13px; margin-top: 8px; }
-.history-toggle-copy { display: block; font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 6px; }
+.winner-badge { display: block; font-size: 18px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
+.history-summary::before { content: "★"; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--yellow); color: var(--on-yellow); font-size: 15px; box-shadow: 0 3px 0 var(--button-edge); }
+.history-summary::after { content: ""; width: 9px; height: 9px; margin: 0 3px; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; border-radius: 1px; rotate: 45deg; translate: 0 -2px; transition: rotate 160ms ease, translate 160ms ease; }
+.history-item.open .history-summary::after { rotate: 225deg; translate: 0 3px; }
+.history-summary > strong { padding: 5px 11px; border-radius: 12px; background: var(--selected); color: var(--accent); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.history-summary .date { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.3; margin-top: 2px; }
 .history-scores { display: none; border-top: 2px dashed var(--line); padding: 10px 18px 18px; }
 .history-item.open .history-scores { display: block; }
 .history-score { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; font-size: 15px; font-weight: 500; }
 .history-score span { overflow-wrap: anywhere; }
 .history-score strong { white-space: nowrap; font-weight: 700; }
 .history-board { overflow: auto; max-height: 460px; margin-top: 14px; border-radius: 16px; box-shadow: 0 0 0 2px var(--line); }
-.history-actions { display: flex; justify-content: flex-end; padding: 0 12px 8px; }
+.history-actions { display: none; justify-content: flex-end; padding: 0 12px 8px; }
+.history-item.open .history-actions { display: flex; }
 .text-danger { min-height: 44px; padding: 8px 10px; background: transparent; color: var(--danger); border: 0; border-radius: 12px; font-size: 13.5px; font-weight: 600; }
 .text-danger:hover { background: var(--danger-bg); }
 .stats-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; margin-bottom: 26px; }
@@ -357,12 +360,10 @@ h3 { font-size: 17px; }
   .topbar { padding-left: 16px; padding-right: 16px; }
   .player-builder { padding: 18px; }
   .setup-heading h1 { font-size: 36px; }
-  .category-col { width: 102px; }
-  .player-col { width: 76px; }
+  .score-table { --category-width: 102px; --player-width: 76px; --mark: 26px; }
   .score-table th:first-child { padding-left: 10px; }
   .score-table tbody th { font-size: 13px; }
-  .category-symbol { width: 22px; height: 22px; margin-right: 5px; border-radius: 8px; font-size: 12px; }
-  .table-die { --die: 28px; }
+  .category-symbol { border-radius: 8px; font-size: 13px; }
   .ranking-head, .ranking-row { padding-left: 12px; padding-right: 12px; gap: 8px; }
 }
 @media (max-height: 640px) {
@@ -408,19 +409,31 @@ h3 { font-size: 17px; }
 @media (max-width: 759px) {
   .topbar { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
   .nav-item { min-height: 46px; padding-top: 3px; padding-bottom: 3px; gap: 0; }
-  .app-shell--active-game { --game-frame: 212px; --edge: 20px; }
-  .app-shell--active-game .page { padding-top: 0; padding-bottom: 8px; }
+  /* La barra flota sobre el contenido; --nav-space deja ver el final por encima de ella. */
+  .app-shell { position: relative; --nav-space: calc(88px + env(safe-area-inset-bottom)); }
+  .bottom-nav { position: absolute; z-index: 10; bottom: 0; left: 0; right: 0; margin-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .page { padding-bottom: calc(var(--nav-space) + 16px); scroll-padding-bottom: var(--nav-space); }
+  .app-shell--active-game { --game-frame: 210px; --edge: 20px; }
+  .app-shell--active-game .page { padding: 0; }
+  /* El tablero ocupa todo el ancho y sigue por detrás de la barra. */
+  .app-shell--active-game .score-wrap { flex: 1; margin: 0; border-radius: 24px 24px 0 0; box-shadow: none; }
+  .app-shell--active-game .score-scroll { flex: 1; padding-bottom: var(--nav-space); scroll-padding: 102px 0 var(--nav-space); }
   .app-shell--active-game .brand-caption { display: none; }
-  .app-shell--active-game .game-progress { height: 8px; margin-bottom: 10px; }
+  .app-shell--active-game .game-progress { height: 8px; margin: 0 var(--edge) 8px; }
   /* Las acciones de la partida suben al encabezado, junto al selector de apariencia. */
   .app-shell--active-game .game-head { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(var(--edge) + 54px); display: block; margin: 0; }
   .app-shell--active-game .game-head > div:first-child { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .app-shell--active-game .game-head-actions { gap: 8px; }
+  /* 52 px por jugador: entran 4 desde 320 px de ancho. */
+  .app-shell--active-game .score-table { --category-width: 102px; --player-width: 52px; --mark: 26px; }
+  .app-shell--active-game .score-table tbody th { font-size: 13px; }
+  .app-shell--active-game .score-table th:first-child { padding-left: 10px; }
+  .app-shell--active-game .score-table .totals-row th, .app-shell--active-game .score-table .totals-row td { height: 44px; }
+  .app-shell--active-game .score-table .totals-row td { padding-left: 1px; padding-right: 1px; }
+  .app-shell--active-game .total-value { min-width: 46px; padding: 0 4px; font-size: 21px; }
 }
 @media (max-width: 420px) {
   .app-shell--active-game { --edge: 16px; }
-  .app-shell--active-game .player-col { width: 60px; }
-  .app-shell--active-game .total-value { min-width: 50px; font-size: 22px; }
 }
 @media (max-width: 359px) {
   .app-shell--active-game .brand strong { display: none; }
