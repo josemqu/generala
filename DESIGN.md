@@ -36,14 +36,16 @@ La aplicación ocupa `100dvh`. El contenido desplaza dentro de `.page`; durante 
 
 ## Inicio
 
-Titular grande, tres dados flotando y, debajo, el panel "Armá tu equipo". Cada jugador elegido es una ficha con avatar de color e inicial. Los habituales aparecen como píldoras para sumar con un toque. "¡A jugar!" se habilita desde dos jugadores. Desde 960 px el titular y el panel se ubican en dos columnas.
+Titular grande, tres dados flotando y, debajo, el panel "Armá tu equipo". Cada jugador elegido es una ficha con avatar de color e inicial. Con dos o más jugadores, cada ficha se arrastra desde su manija de puntos (o con las flechas del teclado) para cambiar el orden; el primero empieza. Los habituales aparecen como píldoras para sumar con un toque. "¡A jugar!" se habilita desde dos jugadores. Desde 960 px el titular y el panel se ubican en dos columnas.
 
 ## Tanteador
 
 - Nombres en una franja oscura fija; totales en una franja lila fija debajo.
 - El máximo positivo se muestra como ficha amarilla con canto. Los empates reciben el mismo tratamiento; los ceros iniciales no destacan.
+- La columna de quien tiene el turno se pinta de lila (`--turn`), con el nombre sobre `--lilac`. El turno es de quien tiene menos casilleros cargados; si hay empate, del primero en el orden de la mesa. Corregir un puntaje no cambia el turno.
 - Las jugadas del 1 al 6 se identifican con su dado (con texto accesible oculto); las especiales llevan un símbolo amarillo y su nombre.
 - Sin cargar: casillero hundido con `·`. Tachado: `×` en tono de alerta, con etiqueta accesible "tachado, 0 puntos".
+- Durante la partida, el alto libre se reparte entre las 11 jugadas (de 45 a 54 px cada una) para evitar el desplazamiento. En celular, Abandonar y Finalizar van en el encabezado, y el título y el conteo quedan solo como texto accesible.
 - Una barra amarilla muestra el avance real de casilleros completados.
 - Cada botón de puntaje mide al menos 44 px en ambas dimensiones.
 - El editor sube desde abajo con borde superior amarillo; las opciones son fichas grandes y la actual queda en amarillo. Corregir requiere confirmación.
@@ -57,7 +59,7 @@ Jugadores presenta cuatro fichas de color con los totales y un ranking con medal
 
 ## Movimiento
 
-Dados que flotan, estrellas que titilan, rebote al abrir editor, diálogos y avisos, y botones que se hunden. Con movimiento reducido se desactivan las animaciones decorativas, el confeti y las transiciones.
+Dados que flotan, estrellas que titilan, rebote al abrir editor, diálogos y avisos, y botones que se hunden. Al cambiar de pestaña, la ficha amarilla se desliza hasta el nuevo destino en 220 ms. Con movimiento reducido se desactivan las animaciones decorativas, el confeti y las transiciones.
 
 ## Accesibilidad y persistencia
 

@@ -14,7 +14,12 @@ function loadTheme() {
 }
 
 function applyTheme() {
-  document.documentElement.dataset.theme = theme;
+  const root = document.documentElement;
+  // Sin transiciones durante el cambio, para que todos los elementos tomen el tema a la vez.
+  root.classList.add("theme-switching");
+  root.dataset.theme = theme;
+  void root.offsetHeight;
+  root.classList.remove("theme-switching");
   document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#211438" : "#5934a6";
 }
 applyTheme();
@@ -29,6 +34,7 @@ function icon(name) {
     reset: '<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>',
     check: '<path d="m5 12 4 4L19 6"/>',
     close: '<path d="m6 6 12 12M6 18 18 6"/>',
+    grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>'
   };
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.die}</svg>`;
@@ -76,6 +82,12 @@ function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, (char) => 
 function formatDate(iso) { return new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)); }
 function totalFor(scores) { return categories.reduce((sum, category) => sum + (Number(scores?.[category.id]) || 0), 0); }
 function completeCount(game) { return game.playerIds.reduce((sum, id) => sum + categories.filter((category) => game.scores[id]?.[category.id] !== null && game.scores[id]?.[category.id] !== undefined).length, 0); }
+// El turno es de quien tiene menos casilleros cargados; si hay empate, del primero en el orden de la mesa.
+function turnPlayerId(game) {
+  const filled = game.playerIds.map((id) => completeCount({ ...game, playerIds: [id] }));
+  const min = Math.min(...filled);
+  return min < categories.length ? game.playerIds[filled.indexOf(min)] : null;
+}
 function announce(message) { document.querySelector("#live-region").textContent = message; }
 
 function getPlayer(id) { return state.players.find((player) => player.id === id); }
@@ -160,6 +172,32 @@ function shell(content) {
   </div>`;
 }
 
+// Posición visible de la ficha amarilla en cada barra, aunque esté a mitad de una animación.
+function readNavPills() {
+  return [...document.querySelectorAll(".desktop-nav, .bottom-nav")].map((nav) => {
+    const item = nav.querySelector(".nav-item.active");
+    if (!item?.offsetWidth) return null;
+    const pill = getComputedStyle(item, "::before");
+    return { id: item.dataset.nav, left: item.getBoundingClientRect().left + (parseFloat(pill.translate) || 0), width: parseFloat(pill.width) };
+  });
+}
+
+function slideNavPills(previous) {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const timing = { duration: 220, easing: "cubic-bezier(.2, .8, .2, 1)" };
+  document.querySelectorAll(".desktop-nav, .bottom-nav").forEach((nav, index) => {
+    const from = previous[index];
+    const item = nav.querySelector(".nav-item.active");
+    if (!from || !item?.offsetWidth) return;
+    const oldItem = nav.querySelector(`[data-nav="${from.id}"]`);
+    const activeColor = getComputedStyle(item).color;
+    const idleColor = getComputedStyle(oldItem).color;
+    item.animate([{ translate: `${from.left - item.getBoundingClientRect().left}px 0`, width: `${from.width}px` }, { translate: "0px 0", width: `${item.offsetWidth}px` }], { ...timing, pseudoElement: "::before" });
+    item.animate([{ color: idleColor }, { color: activeColor }], timing);
+    oldItem.animate([{ color: activeColor }, { color: idleColor }], timing);
+  });
+}
+
 function render() {
   const app = document.querySelector("#app");
   const sameView = renderedView === view;
@@ -169,7 +207,9 @@ function render() {
   const tableTop = sameView ? previousTable?.scrollTop || 0 : 0;
   const tableLeft = sameView ? previousTable?.scrollLeft || 0 : 0;
   const content = view === "game" ? (state.currentGame?.started ? gameTemplate() : setupTemplate()) : view === "history" ? historyTemplate() : playersTemplate();
+  const navPills = renderedView && !sameView ? readNavPills() : null;
   app.innerHTML = shell(content);
+  if (navPills) slideNavPills(navPills);
   renderedView = view;
   document.querySelector(".page").scrollTop = pageTop;
   const table = document.querySelector(".score-scroll");
@@ -198,7 +238,8 @@ function setupTemplate() {
     <form class="player-builder" id="setup-form">
       <div class="builder-heading"><div><span class="form-kicker">NUEVA PARTIDA</span><h2>Armá tu equipo</h2></div><span class="player-count">${selected.length}<span> / 8</span></span></div><label for="player-name">Nombre del jugador</label>
       <div class="add-player-row"><input class="text-input" id="player-name" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Ej. Abu, Sofi, Martín"><button class="button" type="submit" aria-label="Agregar jugador">Agregar</button></div>
-      <div class="player-list" id="selected-players">${selected.length ? selected.map((id, i) => `<div class="player-chip"><span class="number avatar-${i % 4}">${escapeHtml((getPlayer(id)?.name || "J").slice(0, 1).toLocaleUpperCase("es"))}</span><strong>${escapeHtml(getPlayer(id)?.name || "Jugador")}</strong><button type="button" data-remove-player="${id}" aria-label="Quitar a ${escapeHtml(getPlayer(id)?.name || "jugador")}">${icon("close")}</button></div>`).join("") : `<div class="empty-builder"><span class="empty-seats" aria-hidden="true"><i>?</i><i>?</i><i>?</i></span><strong>Hay lugar para tu gente</strong><span>Agregá al menos 2 jugadores para empezar.</span></div>`}</div>
+      <div class="player-list" id="selected-players">${selected.length ? selected.map((id) => `<div class="player-chip" data-chip="${id}">${selected.length > 1 ? `<button type="button" class="chip-grip" data-move-player="${id}" aria-label="Mover a ${escapeHtml(getPlayer(id)?.name || "jugador")}" aria-describedby="move-help">${icon("grip")}</button>` : ""}<span class="number avatar-${Math.max(0, state.players.findIndex((player) => player.id === id)) % 4}">${escapeHtml((getPlayer(id)?.name || "J").slice(0, 1).toLocaleUpperCase("es"))}</span><strong>${escapeHtml(getPlayer(id)?.name || "Jugador")}</strong><button type="button" data-remove-player="${id}" aria-label="Quitar a ${escapeHtml(getPlayer(id)?.name || "jugador")}">${icon("close")}</button></div>`).join("") : `<div class="empty-builder"><span class="empty-seats" aria-hidden="true"><i>?</i><i>?</i><i>?</i></span><strong>Hay lugar para tu gente</strong><span>Agregá al menos 2 jugadores para empezar.</span></div>`}</div>
+      <span id="move-help" hidden>Arrastrá, o usá las flechas arriba y abajo, para cambiar el orden.</span>
       ${available.length ? `<div class="suggestions"><p>Jugadores habituales</p><div class="suggestion-list">${available.map((player) => `<button class="suggestion" type="button" data-add-existing="${player.id}">+ ${escapeHtml(player.name)}</button>`).join("")}</div></div>` : ""}
       <button class="button start-game" type="button" data-start-game ${selected.length < 2 ? "disabled" : ""}>${icon("die")} ¡A jugar! <span class="play-arrow" aria-hidden="true">→</span></button>
     <p class="local-note">${icon("check")} Tu partida queda guardada en este dispositivo.</p></form>
@@ -208,16 +249,18 @@ function setupTemplate() {
 function scoreTableTemplate(game, interactive = false) {
   const totals = game.playerIds.map((id) => totalFor(game.scores[id]));
   const max = Math.max(...totals);
-  const namesHeight = game.playerIds.some((id) => (getPlayer(id)?.name.length || 0) > 9) ? 72 : 48;
+  const turnId = interactive ? turnPlayerId(game) : null;
+  const turnClass = (id) => id === turnId ? ' class="is-turn"' : "";
+  const namesHeight = game.playerIds.some((id) => (getPlayer(id)?.name.length || 0) > 7) ? 58 : 40;
   return `<table style="--names-height: ${namesHeight}px" class="score-table" aria-label="${interactive ? "Tanteador de la partida" : "Planilla de la partida guardada"}"><colgroup><col class="category-col">${game.playerIds.map(() => '<col class="player-col">').join("")}</colgroup><thead>
-    <tr class="names-row"><th scope="col">Jugada</th>${game.playerIds.map((id) => `<th scope="col"><span class="player-name">${escapeHtml(getPlayer(id)?.name || "Jugador")}</span></th>`).join("")}</tr>
-    <tr class="totals-row"><th scope="row">Total</th>${totals.map((total) => `<td><span class="total-value ${max > 0 && total === max ? "is-leader" : ""}" ${max > 0 && total === max ? `aria-label="${total} puntos, puntaje más alto"` : ""}>${total}</span></td>`).join("")}</tr>
+    <tr class="names-row"><th scope="col">Jugada</th>${game.playerIds.map((id) => `<th scope="col"${turnClass(id)}><span class="player-name">${escapeHtml(getPlayer(id)?.name || "Jugador")}</span>${id === turnId ? '<span class="sr-only"> (es su turno)</span>' : ""}</th>`).join("")}</tr>
+    <tr class="totals-row"><th scope="row">Total</th>${totals.map((total, index) => `<td${turnClass(game.playerIds[index])}><span class="total-value ${max > 0 && total === max ? "is-leader" : ""}" ${max > 0 && total === max ? `aria-label="${total} puntos, puntaje más alto"` : ""}>${total}</span></td>`).join("")}</tr>
     </thead><tbody>${categories.map((category) => `<tr><th scope="row">${category.type === "number" ? diceFace(category.number, "table-die") + `<span class="sr-only">${category.number}</span>` : `<span class="category-symbol" aria-hidden="true">${({ escalera: "↗", full: "◆", poker: "♣", generala: "★", doble: "✦" })[category.id]}</span>${escapeHtml(category.short)}`}</th>${game.playerIds.map((id) => {
       const value = game.scores[id]?.[category.id];
       const empty = value === null || value === undefined;
       const label = `${category.label} de ${getPlayer(id)?.name || "Jugador"}: ${empty ? "sin cargar" : value === 0 ? "tachado, 0 puntos" : `${value} puntos`}`;
       const content = empty ? "·" : value === 0 ? "×" : value;
-      return `<td>${interactive ? `<button class="score-cell ${empty ? "empty" : value === 0 ? "crossed" : ""}" data-score-player="${id}" data-score-category="${category.id}" aria-label="${escapeHtml(label)}">${content}</button>` : `<span class="saved-score ${empty ? "empty" : value === 0 ? "crossed" : ""}" aria-label="${escapeHtml(label)}">${content}</span>`}</td>`;
+      return `<td${turnClass(id)}>${interactive ? `<button class="score-cell ${empty ? "empty" : value === 0 ? "crossed" : ""}" data-score-player="${id}" data-score-category="${category.id}" aria-label="${escapeHtml(label)}">${content}</button>` : `<span class="saved-score ${empty ? "empty" : value === 0 ? "crossed" : ""}" aria-label="${escapeHtml(label)}">${content}</span>`}</td>`;
     }).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
@@ -231,7 +274,6 @@ function gameTemplate() {
       <div class="game-head-actions"><button class="icon-button" data-new-game aria-label="Abandonar y comenzar otra partida">${icon("reset")}</button><button class="button game-finish" data-finish-game ${done < target ? "disabled" : ""}>${icon("check")} Finalizar</button></div>
     </div>
     <div class="game-progress" role="progressbar" aria-label="Casilleros completados" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${target}"><span style="width:${done / target * 100}%"></span></div><div class="score-wrap"><div class="score-scroll" tabindex="0" aria-label="Tanteador desplazable, nombres y totales fijos">${scoreTableTemplate(game, true)}</div></div>
-    <p class="table-hint">Tocá para anotar. Deslizá para ver ${game.playerIds.length > 3 ? "más jugadas y jugadores" : "todas las jugadas"}.</p>
   </section>`;
 }
 
@@ -296,7 +338,75 @@ function addPlayer(name) {
   if (state.currentGame.playerIds.length >= 8) { showToast("La mesa admite hasta 8 jugadores."); return; }
   state.currentGame.playerIds.push(player.id);
   state.currentGame.scores[player.id] = Object.fromEntries(categories.map((category) => [category.id, null]));
-  saveState(); render(); document.querySelector("#player-name")?.focus();
+  saveState(); render();
+}
+
+// Reordena sin volver a dibujar la pantalla, para no perder lo que haya escrito en el campo de nombre.
+function movePlayer(id, index) {
+  const ids = state.currentGame.playerIds;
+  const from = ids.indexOf(id);
+  if (index === from || index < 0 || index >= ids.length) return;
+  ids.splice(index, 0, ids.splice(from, 1)[0]);
+  const list = document.querySelector("#selected-players");
+  const chip = list.children[from];
+  list.insertBefore(chip, list.children[index > from ? index + 1 : index]);
+  saveState();
+  announce(`${getPlayer(id)?.name || "Jugador"}, puesto ${index + 1} de ${ids.length}`);
+}
+
+function startChipDrag(event, grip) {
+  const list = document.querySelector("#selected-players");
+  const page = document.querySelector(".page");
+  const chips = [...list.children];
+  const chip = grip.closest(".player-chip");
+  const from = chips.indexOf(chip);
+  const boxes = chips.map((item) => item.getBoundingClientRect());
+  const box = boxes[from];
+  const step = box.height + boxes[1].top - boxes[0].bottom;
+  const minOffset = boxes[0].top - box.top;
+  const maxOffset = boxes[boxes.length - 1].bottom - box.bottom;
+  const startY = event.clientY, startScroll = page.scrollTop;
+  let pointerY = startY, offset = 0, index = from, frame = 0;
+  const update = () => {
+    offset = Math.min(maxOffset, Math.max(minOffset, pointerY - startY + page.scrollTop - startScroll));
+    chip.style.translate = `0 ${offset}px`;
+    index = from;
+    chips.forEach((item, i) => {
+      if (i === from) return;
+      const middle = boxes[i].top + boxes[i].height / 2;
+      const up = i > from && box.bottom + offset > middle;
+      const down = i < from && box.top + offset < middle;
+      item.style.translate = up ? `0 ${-step}px` : down ? `0 ${step}px` : "";
+      index += up ? 1 : down ? -1 : 0;
+    });
+  };
+  // Cerca de los bordes, la pantalla acompaña el arrastre.
+  const autoScroll = () => {
+    const area = page.getBoundingClientRect();
+    const speed = pointerY < area.top + 48 ? -6 : pointerY > area.bottom - 48 ? 6 : 0;
+    if ((speed < 0 && offset > minOffset) || (speed > 0 && offset < maxOffset)) { page.scrollTop += speed; update(); }
+    frame = requestAnimationFrame(autoScroll);
+  };
+  const onMove = (moveEvent) => { if (moveEvent.pointerId === event.pointerId) { pointerY = moveEvent.clientY; update(); } };
+  const onEnd = (endEvent) => {
+    if (endEvent.pointerId !== event.pointerId) return;
+    cancelAnimationFrame(frame);
+    grip.removeEventListener("pointermove", onMove);
+    ["pointerup", "pointercancel"].forEach((type) => grip.removeEventListener(type, onEnd));
+    const droppedTop = chip.getBoundingClientRect().top;
+    list.classList.remove("is-sorting");
+    chip.classList.remove("is-dragging");
+    chips.forEach((item) => { item.style.translate = ""; });
+    if (endEvent.type === "pointerup") movePlayer(grip.dataset.movePlayer, index);
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    chip.animate([{ translate: `0 ${droppedTop - chip.getBoundingClientRect().top}px` }, { translate: "0 0" }], { duration: 140, easing: "ease-out" });
+  };
+  grip.setPointerCapture(event.pointerId);
+  grip.addEventListener("pointermove", onMove);
+  ["pointerup", "pointercancel"].forEach((type) => grip.addEventListener(type, onEnd));
+  list.classList.add("is-sorting");
+  chip.classList.add("is-dragging");
+  frame = requestAnimationFrame(autoScroll);
 }
 
 function startGame() {
@@ -384,7 +494,21 @@ document.addEventListener("click", (event) => {
   if (target.hasAttribute("data-dialog-confirm")) { const action = dialog?.onConfirm; if (action) action(); restoreOverlayFocus(); return; }
 });
 
+document.addEventListener("pointerdown", (event) => {
+  const grip = event.target.closest("[data-move-player]");
+  if (grip && event.button === 0 && !document.querySelector(".is-sorting")) startChipDrag(event, grip);
+});
+
 document.addEventListener("keydown", (event) => {
+  const grip = event.target.closest?.("[data-move-player]");
+  if (grip && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+    event.preventDefault();
+    if (document.querySelector(".is-sorting")) return;
+    const id = grip.dataset.movePlayer;
+    movePlayer(id, state.currentGame.playerIds.indexOf(id) + (event.key === "ArrowUp" ? -1 : 1));
+    grip.focus();
+    return;
+  }
   if (event.key === "Escape") { if (dialog) dialog = null; else selectedCell = null; render(); restoreOverlayFocus(); return; }
   if (event.key === "Tab" && (dialog || selectedCell)) {
     const overlay = document.querySelector(dialog ? ".dialog" : ".sheet");

@@ -12,6 +12,7 @@
   --line: #e9dfeb;
   --control: #b5a3c6;
   --selected: #eee5ff;
+  --turn: #d9c8ff;
   --danger: #ab3656;
   --danger-bg: #ffe3e9;
   --danger-edge: #eeb3c1;
@@ -50,6 +51,7 @@
   --line: #51396b;
   --control: #927cae;
   --selected: #503471;
+  --turn: #6d4a99;
   --danger: #ffadc3;
   --danger-bg: #572c46;
   --danger-edge: #3c1c30;
@@ -108,7 +110,9 @@ h3 { font-size: 17px; }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
 .desktop-nav { display: none; }
 .theme-toggle { min-height: 44px; padding: 8px 14px; display: flex; align-items: center; gap: 7px; border: 2px solid var(--chrome-line); border-radius: 999px; background: var(--chrome-soft); color: var(--chrome-ink); font-size: 13px; font-weight: 600; }
-.theme-toggle .icon { width: 18px; height: 18px; }
+.theme-toggle .icon { flex-shrink: 0; width: 18px; height: 18px; }
+/* Ancho fijo para que "Oscuro" y "Claro" ocupen lo mismo y el encabezado no salte. */
+.theme-toggle span { min-width: 3.8em; text-align: center; }
 .theme-toggle:hover { background: var(--chrome-line); }
 .page { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1040px; margin: 0 auto; overflow: auto; padding: 18px 20px 36px; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--chrome-line) transparent; }
 .lede { color: var(--chrome-muted); margin-top: 10px; max-width: 52ch; }
@@ -170,6 +174,12 @@ h3 { font-size: 17px; }
 .player-chip strong { flex: 1; overflow-wrap: anywhere; font-size: 17px; font-weight: 600; }
 .player-chip button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: transparent; color: var(--muted); }
 .player-chip button:hover { background: var(--danger-bg); color: var(--danger); }
+.player-chip .chip-grip { flex-shrink: 0; margin: 0 -10px 0 -8px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.player-chip .chip-grip:hover { background: transparent; color: var(--accent); }
+.chip-grip .icon { stroke-width: 3; }
+.is-sorting .player-chip { transition: translate 160ms ease; }
+.is-sorting .player-chip.is-dragging { position: relative; z-index: 1; transition: none; box-shadow: inset 0 0 0 2px var(--accent), 0 6px 0 var(--control); }
+.is-dragging .chip-grip { cursor: grabbing; }
 .empty-builder { display: grid; justify-items: center; gap: 2px; padding: 20px 12px; border: 2px dashed var(--control); border-radius: 18px; color: var(--muted); font-size: 14px; text-align: center; }
 .empty-builder strong { color: var(--ink); font-size: 16px; font-weight: 600; }
 .empty-seats { display: flex; margin-bottom: 8px; }
@@ -217,6 +227,8 @@ h3 { font-size: 17px; }
 .total-value.is-leader { color: var(--on-yellow); background: var(--yellow); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--button-edge); translate: 0 -1px; }
 .score-table tbody th { position: sticky; left: 0; z-index: 2; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .score-table .names-row th:first-child, .score-table .totals-row th:first-child { left: 0; z-index: 6; }
+.score-table td.is-turn, .score-table .totals-row td.is-turn { background: var(--turn); }
+.score-table .names-row th.is-turn { background: var(--lilac); color: #33244d; font-weight: 700; }
 .table-die { --die: 30px; --die-bg: var(--tile); --pip: var(--accent); --die-edge: var(--control); vertical-align: middle; }
 :root[data-theme="dark"] .table-die { --die-bg: #fff7eb; --pip: #33244d; --die-edge: #140a27; }
 .category-symbol { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 7px; border-radius: 9px; background: var(--yellow); color: var(--on-yellow); font-size: 14px; line-height: 1; vertical-align: middle; box-shadow: 0 2px 0 var(--button-edge); }
@@ -227,7 +239,6 @@ h3 { font-size: 17px; }
 .score-cell.crossed, .saved-score.crossed { color: var(--danger); }
 .score-cell:hover, .score-cell:focus-visible { background: var(--selected); }
 .score-cell:active { transform: scale(.9); }
-.table-hint { margin-top: 12px; color: var(--chrome-muted); font-size: 12.5px; text-align: center; }
 
 /* Editor de puntaje */
 .sheet-backdrop { position: fixed; inset: 0; background: var(--overlay); z-index: 30; animation: fade-in 140ms ease-out; }
@@ -309,11 +320,14 @@ h3 { font-size: 17px; }
 
 /* Navegación inferior: barra flotante */
 .bottom-nav { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 0 14px calc(10px + env(safe-area-inset-bottom)); padding: 6px; border-radius: 26px; background: var(--chrome); box-shadow: inset 0 0 0 2px var(--chrome-line), 0 6px 0 rgba(0, 0, 0, .25); }
-.nav-item { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 12px; border: 0; border-radius: 20px; background: transparent; color: var(--chrome-muted); font-size: 12px; font-weight: 600; }
+.desktop-nav, .bottom-nav { isolation: isolate; }
+.nav-item { position: relative; z-index: 1; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 12px; border: 0; border-radius: 20px; background: transparent; color: var(--chrome-muted); font-size: 12px; font-weight: 600; }
 .nav-icon { display: grid; }
 .nav-icon .icon { width: 21px; height: 21px; }
 .nav-item:hover { color: var(--chrome-ink); }
-.nav-item.active { background: var(--yellow); color: var(--on-yellow); font-weight: 700; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--button-edge); translate: 0 -2px; }
+.nav-item.active { z-index: 0; color: var(--on-yellow); font-weight: 700; translate: 0 -2px; }
+/* La ficha amarilla va aparte del botón para poder deslizarse por debajo de los textos (slideNavPills en app.js). */
+.nav-item.active::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--yellow); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), 0 3px 0 var(--button-edge); }
 .nav-item.active .icon { stroke-width: 2.1; }
 .toast { position: fixed; z-index: 60; bottom: calc(96px + env(safe-area-inset-bottom)); left: 20px; right: 20px; padding: 13px 18px; border-radius: 18px; background: var(--chrome); color: var(--chrome-ink); font-size: 15px; font-weight: 500; text-align: center; box-shadow: inset 0 0 0 2px var(--yellow), 0 5px 0 rgba(0, 0, 0, .28); animation: toast-in 320ms cubic-bezier(.2, 1.4, .4, 1); }
 
@@ -352,14 +366,14 @@ h3 { font-size: 17px; }
   .ranking-head, .ranking-row { padding-left: 12px; padding-right: 12px; gap: 8px; }
 }
 @media (max-height: 640px) {
-  .table-hint { display: none; }
   .game-progress { margin-bottom: 12px; }
 }
 @media (min-width: 760px) {
   .topbar { padding: 18px 28px 12px; }
   .desktop-nav { display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: var(--chrome); box-shadow: inset 0 0 0 2px var(--chrome-line); }
   .desktop-nav .nav-item { flex-direction: row; min-height: 44px; gap: 8px; padding: 6px 16px; border-radius: 999px; font-size: 14px; }
-  .desktop-nav .nav-item.active { translate: none; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45); }
+  .desktop-nav .nav-item.active { translate: none; font-weight: 600; }
+  .desktop-nav .nav-item.active::before { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45); }
   .bottom-nav { display: none; }
   .page { padding: 32px 28px 40px; }
   .player-builder { padding: 28px; }
@@ -380,6 +394,36 @@ h3 { font-size: 17px; }
   .hero-die-one { --die: 112px; }
   .hero-die-two { --die: 88px; }
   .hero-die-three { --die: 98px; top: 52px; }
+}
+.theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+/* Partida en juego: el alto libre se reparte entre las 11 jugadas para evitar el desplazamiento. --game-frame es lo que ocupa todo lo demás. */
+.app-shell--active-game { position: relative; --game-frame: 257px; }
+.app-shell--active-game .page { padding-top: 8px; padding-bottom: 8px; }
+.app-shell--active-game .game-progress { margin-bottom: 12px; }
+.app-shell--active-game .score-table { --row: clamp(45px, calc((100dvh - var(--game-frame) - var(--names-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 11), 54px); }
+.app-shell--active-game .score-table tbody th, .app-shell--active-game .score-table tbody td { height: var(--row); padding-top: 0; padding-bottom: 0; }
+.app-shell--active-game .score-table .totals-row th, .app-shell--active-game .score-table .totals-row td { height: 48px; }
+.app-shell--active-game .total-value { height: 36px; }
+.app-shell--active-game .score-cell { border: 2px solid transparent; background-clip: padding-box; }
+@media (max-width: 759px) {
+  .topbar { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
+  .nav-item { min-height: 46px; padding-top: 3px; padding-bottom: 3px; gap: 0; }
+  .app-shell--active-game { --game-frame: 212px; --edge: 20px; }
+  .app-shell--active-game .page { padding-top: 0; padding-bottom: 8px; }
+  .app-shell--active-game .brand-caption { display: none; }
+  .app-shell--active-game .game-progress { height: 8px; margin-bottom: 10px; }
+  /* Las acciones de la partida suben al encabezado, junto al selector de apariencia. */
+  .app-shell--active-game .game-head { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: calc(var(--edge) + 54px); display: block; margin: 0; }
+  .app-shell--active-game .game-head > div:first-child { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .app-shell--active-game .game-head-actions { gap: 8px; }
+}
+@media (max-width: 420px) {
+  .app-shell--active-game { --edge: 16px; }
+  .app-shell--active-game .player-col { width: 60px; }
+  .app-shell--active-game .total-value { min-width: 50px; font-size: 22px; }
+}
+@media (max-width: 359px) {
+  .app-shell--active-game .brand strong { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
