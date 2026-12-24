@@ -29,6 +29,18 @@ function brandMark() {
   return `<svg class="brand-mark" viewBox="126 118 260 288" aria-hidden="true"><rect x="126" y="146" width="260" height="260" rx="62" fill="#c0831f"/><rect x="126" y="118" width="260" height="260" rx="62" fill="#ffcf54"/><g fill="#3d2606"><circle cx="190" cy="182" r="24"/><circle cx="322" cy="182" r="24"/><circle cx="256" cy="248" r="24"/><circle cx="190" cy="314" r="24"/><circle cx="322" cy="314" r="24"/></g></svg>`;
 }
 
+// Figuras llenas sobre la misma grilla de 24, para que todas las jugadas pesen igual en tamaños chicos.
+function playSymbol(id) {
+  const shapes = {
+    escalera: '<path d="M3.5 20v-5.5h5.7V9.2h5.6V4h5.7v16z"/>',
+    full: '<path d="M12 2.8 20.2 12 12 21.2 3.8 12z"/>',
+    poker: '<circle cx="12" cy="7" r="4.2"/><circle cx="6.6" cy="13.8" r="4.2"/><circle cx="17.4" cy="13.8" r="4.2"/><path d="M12 9.5v5l2.6 6.5H9.4L12 14.5z"/>',
+    generala: '<path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4-5.7-3.1-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/>',
+    doble: '<path d="M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z"/>'
+  };
+  return `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round">${shapes[id]}</svg>`;
+}
+
 function icon(name) {
   const paths = {
     die: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="16" cy="16" r="1"/>',
@@ -282,7 +294,7 @@ function scoreTableTemplate(game, interactive = false) {
   return `<table style="--names-height: ${namesHeight}px; --players: ${game.playerIds.length}" class="score-table" aria-label="${interactive ? "Tanteador de la partida" : "Planilla de la partida guardada"}"><colgroup><col class="category-col">${game.playerIds.map(() => "<col>").join("")}</colgroup><thead>
     <tr class="names-row"><th scope="col">Jugada</th>${game.playerIds.map((id) => `<th scope="col"${turnClass(id)}><span class="player-name">${escapeHtml(getPlayer(id)?.name || "Jugador")}</span>${id === turnId ? '<span class="sr-only"> (es su turno)</span>' : ""}</th>`).join("")}</tr>
     <tr class="totals-row"><th scope="row">Total</th>${totals.map((total, index) => `<td${turnClass(game.playerIds[index])}><span class="total-value ${max > 0 && total === max ? "is-leader" : ""}" ${max > 0 && total === max ? `aria-label="${total} puntos, puntaje más alto"` : ""}>${total}</span></td>`).join("")}</tr>
-    </thead><tbody>${categories.map((category) => `<tr><th scope="row"><span class="category-label">${category.type === "number" ? diceFace(category.number, "table-die") + `<span class="sr-only">${category.number}</span>` : `<span class="category-symbol" aria-hidden="true">${({ escalera: "↗", full: "◆", poker: "♣", generala: "★", doble: "✦" })[category.id]}</span>${escapeHtml(category.short)}`}</span></th>${game.playerIds.map((id) => {
+    </thead><tbody>${categories.map((category) => `<tr><th scope="row"><span class="category-label">${category.type === "number" ? diceFace(category.number, "table-die") + `<span class="sr-only">${category.number}</span>` : `<span class="category-symbol" aria-hidden="true">${playSymbol(category.id)}</span>${escapeHtml(category.short)}`}</span></th>${game.playerIds.map((id) => {
       const value = game.scores[id]?.[category.id];
       const empty = value === null || value === undefined;
       const label = `${category.label} de ${getPlayer(id)?.name || "Jugador"}: ${empty ? "sin cargar" : value === 0 ? "tachado, 0 puntos" : `${value} puntos`}`;
