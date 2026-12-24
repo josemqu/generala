@@ -72,6 +72,9 @@ body {
     radial-gradient(rgba(255, 255, 255, .07) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
     var(--ground);
 }
+/* La app se usa como un juego: solo se puede seleccionar lo que se escribe. */
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+input { user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
 button, input { font: inherit; color: inherit; touch-action: manipulation; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 140ms ease, color 140ms ease, transform 90ms ease, box-shadow 90ms ease; }
 button:disabled { cursor: not-allowed; opacity: .5; }
@@ -175,7 +178,7 @@ h3 { font-size: 17px; }
 .player-chip strong { flex: 1; overflow-wrap: anywhere; font-size: 17px; font-weight: 600; }
 .player-chip button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 14px; background: transparent; color: var(--muted); }
 .player-chip button:hover { background: var(--danger-bg); color: var(--danger); }
-.player-chip .chip-grip { flex-shrink: 0; margin: 0 -10px 0 -8px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.player-chip .chip-grip { flex-shrink: 0; margin: 0 -10px 0 -8px; cursor: grab; touch-action: none; }
 .player-chip .chip-grip:hover { background: transparent; color: var(--accent); }
 .chip-grip .icon { stroke-width: 3; }
 .is-sorting .player-chip { transition: translate 160ms ease; }
@@ -189,7 +192,7 @@ h3 { font-size: 17px; }
 .suggestions p { color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
 .suggestion-list { display: flex; flex-wrap: wrap; gap: 8px; }
 #forget-help { font-weight: 400; }
-.suggestion { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; min-height: 44px; padding: 8px 15px; border: 0; border-radius: 999px; background: var(--selected); color: var(--accent); font-size: 15px; font-weight: 600; }
+.suggestion { min-height: 44px; padding: 8px 15px; border: 0; border-radius: 999px; background: var(--selected); color: var(--accent); font-size: 15px; font-weight: 600; }
 .suggestion:hover { filter: brightness(.96); }
 .suggestion:active { transform: scale(.95); }
 .suggestion.is-holding { background: linear-gradient(var(--danger-bg), var(--danger-bg)) no-repeat 0 0 / 0 100% var(--selected); animation: hold-fill 400ms linear 150ms forwards; }
