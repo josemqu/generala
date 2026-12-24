@@ -102,8 +102,7 @@ h3 { font-size: 17px; }
 .topbar { flex: 0 0 auto; padding: calc(12px + env(safe-area-inset-top)) 20px 10px; color: var(--chrome-ink); }
 .topbar-inner { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: flex; align-items: center; gap: 11px; }
-.brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--yellow); color: var(--on-yellow); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .1), 0 4px 0 var(--button-edge); rotate: -7deg; }
-.brand-mark .icon { width: 25px; height: 25px; stroke-width: 2.1; }
+.brand-mark { flex-shrink: 0; width: 42px; height: 46.5px; rotate: -8deg; }
 .brand strong { display: block; font-size: 23px; line-height: 1.05; font-weight: 700; letter-spacing: -.2px; }
 .brand-dot { color: var(--yellow); }
 .brand-caption { display: block; margin-top: 3px; font-size: 9.5px; font-weight: 600; letter-spacing: 1.6px; color: var(--chrome-muted); }

@@ -24,6 +24,11 @@ function applyTheme() {
 }
 applyTheme();
 
+// El mismo dado de public/icon.svg, sin el fondo violeta: si cambia uno, cambiar el otro.
+function brandMark() {
+  return `<svg class="brand-mark" viewBox="126 118 260 288" aria-hidden="true"><rect x="126" y="146" width="260" height="260" rx="62" fill="#c0831f"/><rect x="126" y="118" width="260" height="260" rx="62" fill="#ffcf54"/><g fill="#3d2606"><circle cx="190" cy="182" r="24"/><circle cx="322" cy="182" r="24"/><circle cx="256" cy="248" r="24"/><circle cx="190" cy="314" r="24"/><circle cx="322" cy="314" r="24"/></g></svg>`;
+}
+
 function icon(name) {
   const paths = {
     die: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="16" cy="16" r="1"/>',
@@ -160,7 +165,7 @@ function navTemplate() {
 function shell(content) {
   return `<div class="app-shell ${view === "game" && state.currentGame?.started ? "app-shell--active-game" : ""}">
     <header class="topbar"><div class="topbar-inner">
-      <div class="brand"><span class="brand-mark">${icon("die")}</span><div><strong>Generala<span class="brand-dot">.</span></strong><span class="brand-caption">EL CLUB DE LA MESA</span></div></div>
+      <div class="brand">${brandMark()}<div><strong>Generala<span class="brand-dot">.</span></strong><span class="brand-caption">EL CLUB DE LA MESA</span></div></div>
       <div class="topbar-actions"><nav class="desktop-nav" aria-label="Principal">${navTemplate()}</nav>
       <button class="theme-toggle" data-toggle-theme aria-label="Activar modo ${theme === "light" ? "oscuro" : "claro"}" title="Cambiar apariencia">${icon(theme === "light" ? "moon" : "sun")}<span>${theme === "light" ? "Oscuro" : "Claro"}</span></button></div>
     </div></header>
