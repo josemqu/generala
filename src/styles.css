@@ -146,9 +146,11 @@ h3 { font-size: 17px; }
 .hero-die-one { --die: 84px; --die-edge: #cdbfe0; left: 8%; top: 22px; rotate: -14deg; }
 .hero-die-two { --die: 66px; --die-bg: var(--yellow); --pip: var(--on-yellow); --die-edge: var(--button-edge); left: 41%; top: 4px; rotate: 11deg; animation-delay: -1.5s; }
 .hero-die-three { --die: 74px; --die-bg: var(--pink); --pip: #ffffff; --die-edge: #c9577b; right: 7%; top: 36px; rotate: 20deg; animation-delay: -3s; }
+.dice-canvas { --bleed: 28px; position: absolute; inset: calc(var(--bleed) * -1); width: calc(100% + var(--bleed) * 2); height: calc(100% + var(--bleed) * 2); pointer-events: none; }
+.dice-scene:is(.is-loading, .is-3d) :is(.hero-die, .dice-shadow) { display: none; }
 .dice-shadow { position: absolute; left: 6%; right: 6%; bottom: 0; height: 16px; border-radius: 50%; background: rgba(0, 0, 0, .22); filter: blur(7px); }
 .scene-star { position: absolute; color: var(--yellow); font-size: 22px; line-height: 1; animation: star-twinkle 2.6s ease-in-out infinite; }
-.star-one { left: 33%; top: 70px; }
+.star-one { left: 36.5%; top: 88px; }
 .star-two { right: 31%; top: 6px; font-size: 26px; animation-delay: -1.3s; }
 .setup-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .setup-facts span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--chrome-soft); font-size: 13px; font-weight: 500; }
@@ -395,6 +397,7 @@ h3 { font-size: 17px; }
   .hero-die-one { --die: 112px; }
   .hero-die-two { --die: 88px; }
   .hero-die-three { --die: 98px; top: 52px; }
+  .star-one { top: 138px; }
 }
 .theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
 /* Partida en juego: el alto libre se reparte entre las 11 jugadas para evitar el desplazamiento. --game-frame es lo que ocupa todo lo demás. */

@@ -26,7 +26,9 @@ Fredoka Variable (`@fontsource-variable/fredoka`, empaquetada por Vite, sin pedi
 
 El volumen se logra con cantos sólidos (`box-shadow: 0 Npx 0 color`), nunca con sombras difusas. Paneles: radio 24 px y canto de 7 px. Botones: radio 16 a 20 px y canto de 5 px que se hunde al presionar. Los únicos degradados son el brillo del botón amarillo y el resplandor del fondo.
 
-Los dados se dibujan con CSS (`diceFace()` en `src/app.js` y `.dice-face` en los estilos): una grilla de 3×3 puntos que se muestran según la cara. El tamaño y los colores salen de `--die`, `--die-bg`, `--pip` y `--die-edge`.
+Los dados de la planilla y de los diálogos se dibujan con CSS (`diceFace()` en `src/app.js` y `.dice-face` en los estilos): una grilla de 3×3 puntos que se muestran según la cara. El tamaño y los colores salen de `--die`, `--die-bg`, `--pip` y `--die-edge`.
+
+Los tres dados del inicio son modelos 3D hechos con Three.js (`src/dice3d.js`): aristas redondeadas, puntos hundidos y pintados, y caras opuestas que suman 7, como en un dado real. El módulo se carga aparte. Si no hay WebGL o falla la carga, quedan los dados de CSS.
 
 ## Estructura y navegación
 
@@ -36,7 +38,7 @@ La aplicación ocupa `100dvh`. El contenido desplaza dentro de `.page`; durante 
 
 ## Inicio
 
-Titular grande, tres dados flotando y, debajo, el panel "Armá tu equipo". Cada jugador elegido es una ficha con avatar de color e inicial. Con dos o más jugadores, cada ficha se arrastra desde su manija de puntos (o con las flechas del teclado) para cambiar el orden; el primero empieza. Los habituales aparecen como píldoras para sumar con un toque. "¡A jugar!" se habilita desde dos jugadores. Desde 960 px el titular y el panel se ubican en dos columnas.
+Titular grande, tres dados 3D (marfil, amarillo y rosa) que caen girando, en una posición al azar en cada carga, y quedan flotando y, debajo, el panel "Armá tu equipo". Cada jugador elegido es una ficha con avatar de color e inicial. Con dos o más jugadores, cada ficha se arrastra desde su manija de puntos (o con las flechas del teclado) para cambiar el orden; el primero empieza. Los habituales aparecen como píldoras para sumar con un toque. "¡A jugar!" se habilita desde dos jugadores. Desde 960 px el titular y el panel se ubican en dos columnas.
 
 ## Tanteador
 

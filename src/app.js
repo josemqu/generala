@@ -198,6 +198,27 @@ function slideNavPills(previous) {
   });
 }
 
+let hero3d = null;
+let hero3dStatus = "idle";
+
+// Los dados 3D del inicio se cargan aparte. Si no hay WebGL o falla la carga, quedan los dados de CSS.
+function showHeroDice() {
+  const scene = document.querySelector(".dice-scene");
+  if (!scene) { hero3d?.unmountDice(); return; }
+  if (hero3dStatus === "failed") return;
+  if (hero3d) {
+    try { hero3d.mountDice(scene); } catch { hero3dStatus = "failed"; scene.classList.remove("is-3d"); }
+    return;
+  }
+  scene.classList.add("is-loading");
+  if (hero3dStatus === "loading") return;
+  hero3dStatus = "loading";
+  import("./dice3d.js")
+    .then((module) => { hero3d = module; hero3dStatus = "ready"; })
+    .catch(() => { hero3dStatus = "failed"; })
+    .finally(() => { document.querySelector(".dice-scene")?.classList.remove("is-loading"); showHeroDice(); });
+}
+
 function render() {
   const app = document.querySelector("#app");
   const sameView = renderedView === view;
@@ -211,6 +232,7 @@ function render() {
   app.innerHTML = shell(content);
   if (navPills) slideNavPills(navPills);
   renderedView = view;
+  showHeroDice();
   document.querySelector(".page").scrollTop = pageTop;
   const table = document.querySelector(".score-scroll");
   if (table) { table.scrollTop = tableTop; table.scrollLeft = tableLeft; }
