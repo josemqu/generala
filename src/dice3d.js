@@ -203,7 +203,7 @@ function createStage() {
       new Mesh(geometries.body, new MeshPhysicalMaterial({ color: spec.color, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.16 })),
       new Mesh(geometries.pips, new MeshPhysicalMaterial({ color: spec.pip, roughness: 0.45, clearcoat: 0.3 }))
     );
-    const shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false, depthTest: false }));
+    const shadow = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }));
     shadow.renderOrder = -1;
     scene.add(shadow, group);
     return { spec, group, rest: poseQuaternion(spec), shadow, roll: null };
