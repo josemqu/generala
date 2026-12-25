@@ -315,11 +315,16 @@ function diceFace(number, extraClass = "") {
   return `<span class="dice-face dice-face--${number} ${extraClass}" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="pip pip-${i + 1}"></i>`).join("")}</span>`;
 }
 
+// Firma del autor (jm.quintana). No redibujar el logo ni cambiar sus medidas o colores.
+function authorSignature() {
+  return `<a class="author" href="https://jmquintana.vercel.app/es/" target="_blank" rel="noopener"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#15191a"/><g transform="translate(-1.5 -4)"><g fill="none" stroke="#ecefed" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 27v16c0 6-3 9-8 9"/><path d="M30 43V27m0 5c0-7 11-7 11 0v11m0-11c0-7 11-7 11 0v11"/></g><circle cx="19" cy="18" r="2.5" fill="#85d8d4"/><circle cx="52" cy="52" r="2.5" fill="#85d8d4"/></g></svg><span class="author-text"><span class="author-pre">Hecho por</span> <span class="author-name">jm.quintana<span class="author-arrow" aria-hidden="true">↗</span></span></span></a>`;
+}
+
 function setupTemplate() {
   const selected = state.currentGame?.playerIds || [];
   const available = state.players.filter((player) => !player.archived && !selected.includes(player.id));
   return `<section class="setup-stage">
-    <div class="setup-heading"><span class="club-label">LOS DADOS NOS JUNTAN</span><h1>Una mesa.<br>Mil revanchas<span>.</span></h1><p class="lede">Juntá a tu gente. Prepará los dados.<br>Nosotros llevamos los puntos.</p><div class="dice-scene" aria-hidden="true"><span class="scene-star star-one">✦</span><span class="scene-star star-two">✧</span>${diceFace(5, "hero-die hero-die-one")}${diceFace(3, "hero-die hero-die-two")}${diceFace(6, "hero-die hero-die-three")}<span class="dice-shadow"></span></div><div class="setup-facts"><span>${icon("players")} 2 a 8 jugadores</span><span>${icon("check")} Sin cuentas</span></div></div>
+    <div class="setup-heading"><span class="club-label">LOS DADOS NOS JUNTAN</span>${authorSignature()}<h1>Una mesa.<br>Mil revanchas<span>.</span></h1><p class="lede">Juntá a tu gente. Prepará los dados.<br>Nosotros llevamos los puntos.</p><div class="dice-scene" aria-hidden="true"><span class="scene-star star-one">✦</span><span class="scene-star star-two">✧</span>${diceFace(5, "hero-die hero-die-one")}${diceFace(3, "hero-die hero-die-two")}${diceFace(6, "hero-die hero-die-three")}<span class="dice-shadow"></span></div><div class="setup-facts"><span>${icon("players")} 2 a 8 jugadores</span><span>${icon("check")} Sin cuentas</span></div></div>
     <form class="player-builder" id="setup-form">
       <div class="builder-heading"><div><span class="form-kicker">NUEVA PARTIDA</span><h2>Armá tu equipo</h2></div><span class="player-count">${selected.length}<span> / 8</span></span></div><label for="player-name">Nombre del jugador</label>
       <div class="add-player-row"><input class="text-input" id="player-name" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Ej. Abu, Sofi, Martín"><button class="button" type="submit" aria-label="Agregar jugador">Agregar</button></div>
