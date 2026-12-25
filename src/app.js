@@ -4,6 +4,7 @@ import confetti from "canvas-confetti";
 const STORAGE_KEY = "generala.club.v1";
 const THEME_KEY = "generala.theme.v1";
 let theme = loadTheme();
+let activeReveal = null;
 
 function loadTheme() {
   try {
@@ -18,11 +19,56 @@ function applyTheme() {
   // Sin transiciones durante el cambio, para que todos los elementos tomen el tema a la vez.
   root.classList.add("theme-switching");
   root.dataset.theme = theme;
+  document.querySelector('meta[name="color-scheme"]').content = theme;
   void root.offsetHeight;
   root.classList.remove("theme-switching");
   document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#211438" : "#5934a6";
 }
 applyTheme();
+
+function switchTheme() {
+  applyTheme();
+  const toggle = document.querySelector("[data-toggle-theme]");
+  toggle.innerHTML = `${icon(theme === "light" ? "moon" : "sun")}<span>${theme === "light" ? "Oscuro" : "Claro"}</span>`;
+  toggle.setAttribute("aria-label", `Activar modo ${theme === "light" ? "oscuro" : "claro"}`);
+}
+
+// Lo que se mueve sin parar va en su propia capa, por encima de la página: se recorta a la parte visible para no tapar las barras.
+function clipLiveLayers() {
+  const bleed = 28; // Igual que --bleed en .dice-canvas.
+  const navTop = document.querySelector(".bottom-nav").getBoundingClientRect().top;
+  for (const [selector, property] of [[".dice-scene", "--dice-clip"], [".play-arrow", "--arrow-clip"]]) {
+    const element = document.querySelector(selector);
+    if (!element) continue;
+    const box = element.getBoundingClientRect();
+    const area = element.closest(".page").getBoundingClientRect();
+    const sides = [area.top - box.top, box.right - area.right, box.bottom - (navTop || area.bottom), area.left - box.left];
+    document.documentElement.style.setProperty(property, `inset(${sides.map((side) => `${Math.max(-bleed, side)}px`).join(" ")})`);
+  }
+}
+
+// El tema nuevo aparece en un círculo que crece desde el cursor.
+function revealTheme(event, button) {
+  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { switchTheme(); return; }
+  let { clientX: x, clientY: y } = event;
+  // Con el teclado no hay cursor (detail es 0): el círculo sale del centro del botón.
+  if (event.detail === 0) {
+    const box = button.getBoundingClientRect();
+    x = box.left + box.width / 2;
+    y = box.top + box.height / 2;
+  }
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const root = document.documentElement;
+  clipLiveLayers();
+  root.classList.add("theme-reveal");
+  const transition = document.startViewTransition(switchTheme);
+  activeReveal = transition;
+  transition.ready.then(() => root.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+    { duration: 500, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" }
+  )).catch(() => { /* Otro cambio de tema interrumpió la animación. */ });
+  transition.finished.finally(() => { if (activeReveal === transition) root.classList.remove("theme-reveal"); });
+}
 
 // El mismo dado de public/icon.svg, sin el fondo violeta: si cambia uno, cambiar el otro.
 function brandMark() {
@@ -548,10 +594,7 @@ document.addEventListener("click", (event) => {
   if (target.hasAttribute("data-toggle-theme")) {
     theme = theme === "light" ? "dark" : "light";
     try { localStorage.setItem(THEME_KEY, theme); } catch { showToast("La apariencia se aplicó, pero no pudo guardarse."); }
-    applyTheme();
-    const toggle = document.querySelector("[data-toggle-theme]");
-    toggle.innerHTML = `${icon(theme === "light" ? "moon" : "sun")}<span>${theme === "light" ? "Oscuro" : "Claro"}</span>`;
-    toggle.setAttribute("aria-label", `Activar modo ${theme === "light" ? "oscuro" : "claro"}`);
+    revealTheme(event, target);
     return;
   }
   if (target.dataset.nav) { view = target.dataset.nav; selectedCell = null; render(); return; }

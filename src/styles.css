@@ -406,6 +406,14 @@ h3 { font-size: 17px; }
   .star-one { top: 138px; }
 }
 .theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+.theme-reveal::view-transition-old(root), .theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Capas propias para lo que se mueve sin parar: sigue en movimiento durante el cambio, en vez de quedar quieto en la captura del tema anterior. */
+.theme-reveal .dice-scene { view-transition-name: dice; }
+.theme-reveal .start-game:not(:disabled) .play-arrow { view-transition-name: play-arrow; }
+.theme-reveal::view-transition-group(dice) { animation: none; clip-path: var(--dice-clip); }
+.theme-reveal::view-transition-group(play-arrow) { animation: none; clip-path: var(--arrow-clip); }
+.theme-reveal::view-transition-old(dice), .theme-reveal::view-transition-old(play-arrow) { display: none; }
+.theme-reveal::view-transition-new(dice), .theme-reveal::view-transition-new(play-arrow) { animation: none; mix-blend-mode: normal; }
 /* Partida en juego: el alto libre se reparte entre las 11 jugadas para evitar el desplazamiento. --game-frame es lo que ocupa todo lo demás. */
 .app-shell--active-game { position: relative; --game-frame: 257px; }
 .app-shell--active-game .page { padding-top: 8px; padding-bottom: 8px; }
